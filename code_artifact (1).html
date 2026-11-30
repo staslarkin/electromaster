@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ЭлектроМастер — Основы электротехники</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        .font-mono-tech {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        /* Чертежная сетка монтажного стола */
+        .workbench-grid {
+            background-color: #0b1120;
+            background-image:
+                linear-gradient(to right, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+                linear-gradient(to right, rgba(56, 189, 248, 0.14) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.14) 1px, transparent 1px);
+            background-size: 20px 20px, 20px 20px, 100px 100px, 100px 100px;
+        }
+
+        /* Анимация свечения лампы */
+        @keyframes pulseGlow {
+            0%, 100% { filter: drop-shadow(0 0 28px rgba(250, 204, 21, 0.85)); }
+            50% { filter: drop-shadow(0 0 40px rgba(250, 204, 21, 1)); }
+        }
+        .bulb-lit {
+            animation: pulseGlow 2.5s infinite ease-in-out;
+        }
+
+        /* Анимация провода при коротком замыкании */
+        @keyframes shortCircuitFlash {
+            0%, 100% { stroke: #ef4444; filter: drop-shadow(0 0 8px #ef4444); }
+            50% { stroke: #fef08a; filter: drop-shadow(0 0 18px #f59e0b); }
+        }
+        .wire-short {
+            animation: shortCircuitFlash 0.35s infinite;
+        }
+
+        /* Плавное появление искр */
+        @keyframes sparkPop {
+            0% { transform: scale(0.2); opacity: 1; }
+            100% { transform: scale(1.8); opacity: 0; }
+        }
+        .spark-anim {
+            transform-box: fill-box;
+            transform-origin: center;
+            animation: sparkPop 0.6s ease-out infinite;
+        }
+
+        /* Интерактивные элементы SVG */
+        .terminal-group {
+            cursor: crosshair;
+            transition: transform 0.15s ease;
+        }
+        .terminal-group:hover .terminal-ring {
+            stroke: #38bdf8;
+            stroke-width: 3;
+            r: 12.5;
+        }
+        .wire-path {
+            cursor: pointer;
+            transition: stroke-width 0.15s ease, opacity 0.15s ease;
+        }
+        .wire-path:hover {
+            stroke-width: 8.5 !important;
+            opacity: 0.88;
+        }
+        .switch-interactive {
+            cursor: pointer;
+        }
+
+        /* Плавные переходы экранов */
+        .screen-fade {
+            animation: screenFadeIn 0.25s ease-out;
+        }
+        @keyframes screenFadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- ВЕРХНЯЯ ПАНЕЛЬ НАВИГАЦИИ -->
+    <header class="bg-slate-900/90 border-b border-slate-800 px-4 py-3 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            <!-- Логотип (возврат на главную) -->
+            <div class="flex items-center gap-3">
+                <button id="btn-logo-home" class="flex items-center gap-3 text-left group focus:outline-none">
+                    <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 group-hover:border-amber-400/60 flex items-center justify-center text-amber-400 shadow-inner transition">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-lg tracking-tight text-white leading-none group-hover:text-amber-300 transition">ЭлектроМастер</h1>
+                        <span class="text-xs text-slate-400 font-mono-tech">ТРЕНАЖЁР ЭЛЕКТРОМОНТАЖА</span>
+                    </div>
+                </button>
+            </div>
+
+            <!-- Навигация внутри практикума (скрыта на главном экране) -->
+            <div id="workbench-nav-group" class="hidden flex items-center gap-2 overflow-x-auto max-w-full">
+                <button id="btn-back-menu" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                    <span>← Все уроки</span>
+                </button>
+                <nav id="level-tabs" class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                    <!-- Генерируется динамически -->
+                </nav>
+            </div>
+
+            <!-- Правые кнопки управления -->
+            <div class="flex items-center gap-2">
+                <!-- Переключатель звука Web Audio -->
+                <button id="btn-sound" title="Включить / выключить звук" class="px-3 py-2 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 border border-slate-700 text-sm font-medium transition flex items-center gap-1.5">
+                    <span id="sound-icon">🔊</span>
+                    <span class="hidden sm:inline text-xs" id="sound-label">Звук вкл</span>
+                </button>
+
+                <!-- Кнопки только для экрана стенда -->
+                <div id="workbench-actions" class="hidden flex items-center gap-2">
+                    <button id="btn-hint" class="px-3 py-2 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/30 text-sm font-medium transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+                        <span class="hidden md:inline">Подсказка</span>
+                    </button>
+                    <button id="btn-reset" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-sm font-medium transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                        <span class="hidden md:inline">Сбросить</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================================================
+         ЭКРАН 1: ГЛАВНАЯ СТРАНИЦА (СПИСОК МОДУЛЕЙ И УРОКОВ)
+         ======================================================================== -->
+    <section id="screen-home" class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 space-y-6 screen-fade">
+        <!-- Баннер курса и общий прогресс -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-xl relative overflow-hidden">
+            <div class="absolute -right-16 -top-16 w-64 h-64 rounded-full bg-amber-500/5 blur-3xl pointer-events-none"></div>
+            <div class="absolute -left-16 -bottom-16 w-64 h-64 rounded-full bg-sky-500/5 blur-3xl pointer-events-none"></div>
+
+            <div class="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                <div class="lg:col-span-8 space-y-3">
+                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-mono-tech">
+                        <span>⚡ ИНТЕРАКТИВНЫЙ ПРАКТИКУМ</span>
+                    </div>
+                    <h2 class="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+                        ЭлектроМастер — Интерактивный тренажёр электромонтажа
+                    </h2>
+                    <p class="text-slate-300 text-sm sm:text-base leading-relaxed max-w-3xl">
+                        Изучайте законы электрических цепей на практике: собирайте схемы на виртуальном стенде, проверяйте их под напряжением 220В и 380В, соблюдайте правила электробезопасности ПУЭ и избегайте коротких замыканий.
+                    </p>
+                </div>
+
+                <!-- Карточка прогресса -->
+                <div class="lg:col-span-4 bg-slate-950/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Ваш прогресс</span>
+                        <span id="home-progress-text" class="text-sm font-mono-tech font-bold text-emerald-400">0 из 4</span>
+                    </div>
+                    <div class="w-full h-3 bg-slate-800 rounded-full overflow-hidden p-0.5">
+                        <div id="home-progress-bar" class="h-full bg-gradient-to-r from-amber-500 to-emerald-400 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                    <div class="flex items-center justify-between pt-1">
+                        <span id="home-progress-hint" class="text-xs text-slate-400">Выберите первый урок ниже</span>
+                        <button id="btn-reset-progress" class="text-xs text-slate-500 hover:text-rose-400 underline transition">
+                            Сбросить прогресс
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Заголовок списка модулей -->
+        <div class="flex items-center justify-between">
+            <h3 class="text-lg font-bold text-white flex items-center gap-2">
+                <span class="w-2 h-6 rounded-full bg-amber-500 inline-block"></span>
+                <span>Учебные модули и практические уроки</span>
+            </h3>
+            <span class="text-xs font-mono-tech text-slate-400 hidden sm:inline">220V / 380V AC • 50Hz</span>
+        </div>
+
+        <!-- Сетка карточек уроков (заполняется из LEVEL_DEFINITIONS) -->
+        <div id="lessons-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-2 gap-5">
+            <!-- Карточки генерируются динамически -->
+        </div>
+
+        <!-- Инженерная памятка по цветовой маркировке проводов -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-lg">
+            <div class="flex items-center gap-2 mb-4">
+                <span class="text-sky-400 text-lg">📘</span>
+                <h4 class="font-bold text-white text-base">Памятка электромонтажника: цветовая маркировка жил (ГОСТ / МЭК)</h4>
+            </div>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <!-- Фазы L1 / L2 / L3 -->
+                <div class="bg-slate-950/70 border border-amber-500/25 rounded-xl p-4 flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-amber-600/20 border border-amber-600/50 flex flex-col items-center justify-center flex-shrink-0">
+                        <span class="w-6 h-1.5 rounded-full bg-amber-600 mb-1"></span>
+                        <span class="text-[10px] font-mono-tech font-bold text-amber-400">L1-L3</span>
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm text-amber-400">Фазы (L, L1, L2, L3)</div>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            Коричневый, чёрный, серый / белый. Находятся под опасным потенциалом. <strong>Аппараты управления и защиты коммутируют фазные цепи!</strong>
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Ноль N -->
+                <div class="bg-slate-950/70 border border-sky-500/25 rounded-xl p-4 flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-sky-500/20 border border-sky-500/50 flex flex-col items-center justify-center flex-shrink-0">
+                        <span class="w-6 h-1.5 rounded-full bg-sky-500 mb-1"></span>
+                        <span class="text-[10px] font-mono-tech font-bold text-sky-400">N</span>
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm text-sky-400">Рабочий ноль (N — Neutral)</div>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            Синий или голубой цвет изоляции. Обеспечивает обратный путь тока или питание катушки 230В в трёхфазных системах.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Земля PE -->
+                <div class="bg-slate-950/70 border border-lime-500/25 rounded-xl p-4 flex items-start gap-3.5">
+                    <div class="w-10 h-10 rounded-xl bg-lime-500/15 border border-lime-500/40 flex flex-col items-center justify-center flex-shrink-0">
+                        <span class="w-6 h-1.5 rounded-full bg-gradient-to-r from-lime-400 via-yellow-400 to-lime-400 mb-1"></span>
+                        <span class="text-[10px] font-mono-tech font-bold text-lime-400">PE</span>
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm text-lime-400">Защитное заземление (PE)</div>
+                        <p class="text-xs text-slate-300 mt-1 leading-relaxed">
+                            Жёлто-зелёный полосатый. Защищает человека от поражения током при пробое изоляции на металлический корпус прибора.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ========================================================================
+         ЭКРАН 2: РАБОЧИЙ СТЕНД ПРАКТИКУМА (СКРЫТ ПО УМОЛЧАНИЮ)
+         ======================================================================== -->
+    <main id="screen-workbench" class="hidden flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-4 screen-fade">
+
+        <!-- ЛЕВАЯ КОЛОНКА: ЗАДАНИЕ, УПРАВЛЕНИЕ ПИТАНИЕМ И ДИАГНОСТИКА -->
+        <aside class="lg:col-span-4 flex flex-col gap-4">
+            <!-- Карточка задания -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <div class="flex items-center justify-between mb-2">
+                    <span id="level-badge" class="text-xs font-mono-tech uppercase px-2.5 py-1 rounded-md bg-amber-500/10 text-amber-400 border border-amber-500/20">Уровень 1</span>
+                    <span id="level-status-pill" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 text-slate-400">В процессе</span>
+                </div>
+                <h2 id="level-title" class="text-xl font-bold text-white mb-2">Загрузка...</h2>
+                <p id="level-desc" class="text-sm text-slate-300 leading-relaxed mb-4"></p>
+
+                <!-- Чек-лист задач уровня -->
+                <div class="bg-slate-950/70 rounded-xl p-3.5 border border-slate-800/80">
+                    <div class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2.5">Цели урока:</div>
+                    <ul id="level-objectives" class="space-y-2 text-sm">
+                        <!-- Заполняется скриптом -->
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Панель подачи напряжения (Ввод / Сеть) -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h3 id="power-panel-title" class="font-semibold text-white text-sm">Питание сети</h3>
+                        <p id="power-panel-subtitle" class="text-xs text-slate-400">Подайте напряжение после сборки</p>
+                    </div>
+                    <div id="power-indicator" class="flex items-center gap-2 px-3 py-1 rounded-full bg-slate-950 border border-slate-800">
+                        <span id="power-dot" class="w-2.5 h-2.5 rounded-full bg-slate-600"></span>
+                        <span id="power-text" class="text-xs font-mono-tech text-slate-400">ОТКЛЮЧЕНО</span>
+                    </div>
+                </div>
+
+                <button id="btn-power" class="w-full py-3.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg bg-emerald-600 hover:bg-emerald-500 text-white active:scale-[0.99]">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+                    <span id="btn-power-label">Включить питание</span>
+                </button>
+
+                <!-- Выбор цвета изоляции нового провода -->
+                <div class="mt-4 pt-4 border-t border-slate-800">
+                    <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
+                        <span>Маркировка провода:</span>
+                        <span class="font-mono-tech text-slate-500">Авто / Ручной</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button data-wire-color="auto" class="wire-color-btn active px-2 py-1.5 rounded-lg text-xs font-medium border border-sky-500 bg-sky-500/15 text-sky-300 transition">
+                            Авто (L/N)
+                        </button>
+                        <button data-wire-color="phase" class="wire-color-btn px-2 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-950 text-amber-500 hover:border-amber-600 transition flex items-center justify-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-amber-600"></span> Фаза (L)
+                        </button>
+                        <button data-wire-color="neutral" class="wire-color-btn px-2 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-950 text-sky-400 hover:border-sky-500 transition flex items-center justify-center gap-1.5">
+                            <span class="w-2.5 h-2.5 rounded-full bg-sky-500"></span> Ноль (N)
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Панель обратной связи (Инженерный журнал) -->
+            <div id="feedback-card" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg transition-colors duration-300 flex-1 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center gap-2 mb-2">
+                        <div id="feedback-icon" class="w-6 h-6 rounded-lg bg-slate-800 flex items-center justify-center text-slate-300">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <h3 id="feedback-title" class="font-bold text-sm text-white">Журнал диагностики</h3>
+                    </div>
+                    <p id="feedback-message" class="text-sm text-slate-300 leading-relaxed">
+                        Соедините клеммы компонентов проводами, затем подайте напряжение на стенд.
+                    </p>
+                </div>
+
+                <!-- Кнопка перехода на следующий уровень / возврата в меню -->
+                <div id="level-complete-actions" class="hidden mt-4 space-y-2">
+                    <button id="btn-next-level" class="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-sm transition flex items-center justify-center gap-2 shadow-lg shadow-amber-500/20">
+                        <span>Следующий урок →</span>
+                    </button>
+                    <button id="btn-complete-to-menu" class="w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition flex items-center justify-center gap-2">
+                        <span>← Вернуться к списку уроков</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- ПРАВАЯ КОЛОНКА: ИНТЕРАКТИВНЫЙ МОНТАЖНЫЙ СТЕНД -->
+        <section class="lg:col-span-8 flex flex-col">
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3 shadow-xl flex-1 flex flex-col">
+                <!-- Верхняя информационная полоса стенда -->
+                <div class="flex flex-wrap items-center justify-between gap-2 px-2 pb-2.5 text-xs text-slate-400 border-b border-slate-800/80 mb-2">
+                    <div class="flex items-center gap-4 flex-wrap">
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-1.5 rounded-full bg-amber-500 inline-block"></span> Фазы (L / L1–L3)</span>
+                        <span class="flex items-center gap-1.5"><span class="w-3 h-1.5 rounded-full bg-sky-500 inline-block"></span> Ноль (N) — синий</span>
+                        <span id="wire-counter-badge" class="px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 font-mono-tech text-[11px] border border-slate-700">Проводов: 0</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button id="btn-scroll-down" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 font-mono-tech text-[11px] transition flex items-center gap-1" title="Прокрутить стенд вниз">
+                            <span>↓ Вниз</span>
+                        </button>
+                        <button id="btn-scroll-top" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700 font-mono-tech text-[11px] transition flex items-center gap-1" title="Прокрутить стенд наверх">
+                            <span>↑ Вверх</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Прокручиваемый SVG Холст монтажного стола с увеличенным полем -->
+                <div id="workbench-scroll-area" class="relative h-[540px] sm:h-[620px] w-full rounded-xl overflow-y-auto overflow-x-auto border border-slate-800 workbench-grid scroll-smooth">
+                    <svg id="circuit-board" viewBox="0 0 1140 980" class="w-[1140px] h-[980px] min-w-full block touch-none">
+                        <defs>
+                            <!-- Градиент свечения лампы -->
+                            <radialGradient id="bulbGlowGrad" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#fef08a" stop-opacity="0.95"/>
+                                <stop offset="45%" stop-color="#facc15" stop-opacity="0.5"/>
+                                <stop offset="100%" stop-color="#f59e0b" stop-opacity="0"/>
+                            </radialGradient>
+                            <!-- Тень компонентов -->
+                            <filter id="compShadow" x="-10%" y="-10%" width="120%" height="120%">
+                                <feDropShadow dx="0" dy="6" stdDeviation="6" flood-color="#000000" flood-opacity="0.5"/>
+                            </filter>
+                        </defs>
+
+                        <!-- Слой 1: Проложенные провода -->
+                        <g id="layer-wires"></g>
+
+                        <!-- Слой 2: Временный провод при перетаскивании/клике -->
+                        <g id="layer-preview-wire"></g>
+
+                        <!-- Слой 3: Компоненты схемы -->
+                        <g id="layer-components"></g>
+
+                        <!-- Слой 4: Клеммы (контакты) поверх компонентов -->
+                        <g id="layer-terminals"></g>
+
+                        <!-- Слой 5: Подписи подключённых проводов и эффекты (Искры КЗ, подсказки) -->
+                        <g id="layer-effects"></g>
+                    </svg>
+
+                    <!-- Всплывающая подсказка поверх холста -->
+                    <div id="hint-banner" class="hidden sticky bottom-4 left-4 right-4 mx-4 bg-slate-900/95 border border-sky-500/40 rounded-xl p-3.5 text-sm text-sky-100 shadow-2xl backdrop-blur-md flex items-start justify-between gap-3">
+                        <div class="flex items-start gap-2.5">
+                            <span class="text-sky-400 font-bold mt-0.5">💡 Совет:</span>
+                            <span id="hint-text"></span>
+                        </div>
+                        <button id="btn-close-hint" class="text-slate-400 hover:text-white text-xs px-2 py-1 rounded bg-slate-800">Закрыть</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- МОДУЛЬНАЯ АРХИТЕКТУРА ИГРЫ -->
+    <script>
+        const STORAGE_KEY = "electromaster_completed_levels_v1";
+
+        /**
+         * ============================================================================
+         * МОДУЛЬ 0: ЗВУКОВОЙ СИНТЕЗАТОР (SoundEffects — Web Audio API)
+         * ============================================================================
+         */
+        class SoundEffects {
+            constructor() {
+                this.enabled = true;
+                this.ctx = null;
+            }
+
+            ensureContext() {
+                try {
+                    if (!this.ctx) {
+                        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                        if (AudioCtx) this.ctx = new AudioCtx();
+                    }
+                    if (this.ctx && this.ctx.state === "suspended") {
+                        this.ctx.resume().catch(() => {});
+                    }
+                } catch (e) {
+                    this.ctx = null;
+                }
+            }
+
+            toggle() {
+                this.enabled = !this.enabled;
+                return this.enabled;
+            }
+
+            playClick(freq = 620, duration = 0.045) {
+                if (!this.enabled) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = "triangle";
+                    osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(140, this.ctx.currentTime + duration);
+
+                    gain.gain.setValueAtTime(0.14, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start();
+                    osc.stop(this.ctx.currentTime + duration);
+                } catch (e) {}
+            }
+
+            playSwitch() {
+                this.playClick(880, 0.035);
+                setTimeout(() => this.playClick(520, 0.03), 25);
+            }
+
+            playShortCircuit() {
+                if (!this.enabled) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+
+                    const duration = 0.28;
+                    const bufferSize = this.ctx.sampleRate * duration;
+                    const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.4));
+                    }
+
+                    const noise = this.ctx.createBufferSource();
+                    noise.buffer = buffer;
+
+                    const filter = this.ctx.createBiquadFilter();
+                    filter.type = "bandpass";
+                    filter.frequency.value = 1200;
+
+                    const gain = this.ctx.createGain();
+                    gain.gain.setValueAtTime(0.28, this.ctx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+
+                    noise.connect(filter);
+                    filter.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    noise.start();
+                } catch (e) {}
+            }
+
+            playSuccess() {
+                if (!this.enabled) return;
+                try {
+                    this.ensureContext();
+                    if (!this.ctx) return;
+
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, idx) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        const start = this.ctx.currentTime + idx * 0.08;
+                        osc.type = "sine";
+                        osc.frequency.setValueAtTime(freq, start);
+
+                        gain.gain.setValueAtTime(0.001, start);
+                        gain.gain.linearRampToValueAtTime(0.12, start + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(start);
+                        osc.stop(start + 0.36);
+                    });
+                } catch (e) {}
+            }
+        }
+
+        /**
+         * ============================================================================
+         * МОДУЛЬ 1: КОНФИГУРАЦИЯ УРОВНЕЙ (LEVEL_DEFINITIONS)
+         * ============================================================================
+         */
+        const LEVEL_DEFINITIONS = [
+            {
+                id: 1,
+                moduleTag: "Модуль 1",
+                shortTitle: "Урок 1",
+                title: "Простая цепь: Вилка и Лампа",
+                difficulty: "Базовый",
+                difficultyColor: "emerald",
+                badge: "Модуль 1 • Базовая цепь",
+                cardSummary: "Научитесь собирать замкнутую электрическую цепь от сетевой вилки 220В до патрона лампы без короткого замыкания.",
+                tags: ["Вилка 220В", "Патрон Е27", "Лампа 60W"],
+                description: "Соберите простейшую электрическую цепь. Чтобы лампочка загорелась, электрический ток должен пройти от фазного контакта (L) вилки через нить накаливания лампы и вернуться в нулевой контакт (N).",
+                hint: "Соедините контакт L (Фаза) вилки с одной из клемм патрона, а контакт N (Ноль) — со второй клеммой патрона. Не соединяйте L и N напрямую!",
+                objectives: [
+                    { id: "no_short", text: "Избежать короткого замыкания (L и N не соединены напрямую)" },
+                    { id: "circuit_closed", text: "Подключить оба провода от вилки к патрону лампы" },
+                    { id: "bulb_lit", text: "Подать питание 220В и зажечь лампочку" }
+                ],
+                components: [
+                    {
+                        id: "plug_1",
+                        type: "plug",
+                        label: "Вилка 220В",
+                        x: 110,
+                        y: 170,
+                        terminals: [
+                            { id: "plug_L", label: "L", subLabel: "Фаза", dx: 115, dy: 45, role: "phase" },
+                            { id: "plug_N", label: "N", subLabel: "Ноль", dx: 115, dy: 125, role: "neutral" }
+                        ]
+                    },
+                    {
+                        id: "lamp_1",
+                        type: "lamp",
+                        label: "Патрон с лампой",
+                        x: 560,
+                        y: 140,
+                        terminals: [
+                            { id: "lamp_1_A", label: "1", subLabel: "Клемма 1", dx: 0, dy: 130, role: "any" },
+                            { id: "lamp_1_B", label: "2", subLabel: "Клемма 2", dx: 0, dy: 190, role: "any" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 2,
+                moduleTag: "Модуль 2",
+                shortTitle: "Урок 2",
+                title: "Выключатель в разрыв фазного провода",
+                difficulty: "Базовый",
+                difficultyColor: "emerald",
+                badge: "Модуль 2 • Управление светом",
+                cardSummary: "Добавьте одноклавишный выключатель в цепь и разберитесь, почему по правилам безопасности разрывать нужно именно Фазу (L), а не Ноль (N).",
+                tags: ["Вилка 220В", "Выключатель", "Патрон Е27", "Правила ПУЭ"],
+                description: "Добавьте в цепь одноклавишный выключатель. По правилам электробезопасности выключатель должен разрывать именно фазный провод (L), чтобы при выключенном свете на патроне не оставалось опасного потенциала.",
+                hint: "Проведите Фазу (L) на вход выключателя, выход выключателя подключите к клемме 1 лампы, а Ноль (N) проведите напрямую на клемму 2 лампы. Затем включите 220В и пощёлкайте выключателем.",
+                objectives: [
+                    { id: "no_short", text: "Избежать короткого замыкания и не шунтировать выключатель" },
+                    { id: "phase_switched", text: "Включить выключатель именно в разрыв фазного провода (L)" },
+                    { id: "switch_tested", text: "Проверить включение и выключение лампы под напряжением 220В" }
+                ],
+                components: [
+                    {
+                        id: "plug_1",
+                        type: "plug",
+                        label: "Вилка 220В",
+                        x: 80,
+                        y: 170,
+                        terminals: [
+                            { id: "plug_L", label: "L", subLabel: "Фаза", dx: 115, dy: 45, role: "phase" },
+                            { id: "plug_N", label: "N", subLabel: "Ноль", dx: 115, dy: 125, role: "neutral" }
+                        ]
+                    },
+                    {
+                        id: "switch_1",
+                        type: "switch",
+                        label: "Выключатель",
+                        x: 345,
+                        y: 120,
+                        state: false,
+                        terminals: [
+                            { id: "sw_in", label: "IN", subLabel: "Вход выключателя", dx: 0, dy: 65, role: "phase" },
+                            { id: "sw_out", label: "OUT", subLabel: "Выход выключателя", dx: 110, dy: 65, role: "phase" }
+                        ]
+                    },
+                    {
+                        id: "lamp_1",
+                        type: "lamp",
+                        label: "Патрон с лампой",
+                        x: 600,
+                        y: 140,
+                        terminals: [
+                            { id: "lamp_1_A", label: "1", subLabel: "Клемма 1", dx: 0, dy: 130, role: "any" },
+                            { id: "lamp_1_B", label: "2", subLabel: "Клемма 2", dx: 0, dy: 190, role: "any" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 3,
+                moduleTag: "Модуль 3",
+                shortTitle: "Урок 3",
+                title: "Проходной выключатель (управление из 2 мест)",
+                difficulty: "Средний",
+                difficultyColor: "sky",
+                badge: "Модуль 3 • Проходные выключатели",
+                cardSummary: "Соберите схему управления освещением с двумя проходными выключателями, чтобы включать и выключать лампу из двух разных точек.",
+                tags: ["Вилка 220В", "Проходной SW1", "Проходной SW2", "Патрон Е27"],
+                description: "Соберите схему управления одной лампой с двух проходных выключателей (например, у входа и у кровати). У каждого проходного выключателя есть общий контакт COM и два перекидных контакта 1 и 2.",
+                hint: "Подайте Фазу (L) на COM первого выключателя (SW1), соедините перекидные контакты 1↔1 и 2↔2 между SW1 и SW2, а COM второго выключателя (SW2) подключите к лампе (Ноль N — на вторую клемму лампы).",
+                objectives: [
+                    { id: "no_short", text: "Избежать короткого замыкания при всех положениях переключателей" },
+                    { id: "travelers_wired", text: "Соединить два проходных выключателя перемычками (1 и 2) и подключить к цепи" },
+                    { id: "both_switches_tested", text: "Проверить включение, выключение и переключение обоими выключателями под 220В" }
+                ],
+                components: [
+                    {
+                        id: "plug_1",
+                        type: "plug",
+                        label: "Вилка 220В",
+                        x: 45,
+                        y: 170,
+                        terminals: [
+                            { id: "plug_L", label: "L", subLabel: "Фаза", dx: 115, dy: 45, role: "phase" },
+                            { id: "plug_N", label: "N", subLabel: "Ноль", dx: 115, dy: 125, role: "neutral" }
+                        ]
+                    },
+                    {
+                        id: "trav_1",
+                        type: "traveler_switch",
+                        label: "Проходной SW1",
+                        x: 265,
+                        y: 120,
+                        position: 0,
+                        terminals: [
+                            { id: "t1_com", label: "COM", subLabel: "SW1 Общий (COM)", dx: 0, dy: 70, role: "phase" },
+                            { id: "t1_1", label: "1", subLabel: "SW1 Контакт 1", dx: 116, dy: 38, role: "phase" },
+                            { id: "t1_2", label: "2", subLabel: "SW1 Контакт 2", dx: 116, dy: 102, role: "phase" }
+                        ]
+                    },
+                    {
+                        id: "trav_2",
+                        type: "traveler_switch",
+                        label: "Проходной SW2",
+                        x: 475,
+                        y: 120,
+                        position: 0,
+                        terminals: [
+                            { id: "t2_1", label: "1", subLabel: "SW2 Контакт 1", dx: 0, dy: 38, role: "phase" },
+                            { id: "t2_2", label: "2", subLabel: "SW2 Контакт 2", dx: 0, dy: 102, role: "phase" },
+                            { id: "t2_com", label: "COM", subLabel: "SW2 Общий (COM)", dx: 116, dy: 70, role: "phase" }
+                        ]
+                    },
+                    {
+                        id: "lamp_1",
+                        type: "lamp",
+                        label: "Патрон с лампой",
+                        x: 675,
+                        y: 140,
+                        terminals: [
+                            { id: "lamp_1_A", label: "1", subLabel: "Клемма 1", dx: 0, dy: 130, role: "any" },
+                            { id: "lamp_1_B", label: "2", subLabel: "Клемма 2", dx: 0, dy: 190, role: "any" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 4,
+                moduleTag: "Модуль 4",
+                shortTitle: "Урок 4",
+                title: "Пускатель двигателя (КМИ-10910, 3P/1P и посты)",
+                difficulty: "Продвинутый",
+                difficultyColor: "amber",
+                badge: "Модуль 4 • Силовые цепи и автоматика",
+                cardSummary: "Соберите управление электродвигателем от трёхфазного ввода через вводные автоматы 3P и 1P, кнопочный пост «ПУСК / СТОП» (контакты 1-2 и 3-4) и контактор КМИ-10910.",
+                tags: ["Ввод 380В/220В", "Автомат 3P", "Автомат 1P", "ПУСК (1-2) / СТОП (3-4)", "КМИ-10910", "Двигатель 3 фазы"],
+                description: "Подайте питание от трёхфазного ввода (L1, L2, L3, N) через трёхполюсный вводной автомат (3P) и однофазный автомат (1P) цепи управления. Включите оба автомата, соберите цепь управления катушкой контактора КМИ-10910 через нормально-закрытые контакты СТОП (3–4) и нормально-открытые контакты ПУСК (1–2), а также силовую цепь на двигатель (U1, V1, W1 сверху).",
+                hint: "Подайте 380В и включите автоматы 3P и 1P. Цепь управления: L1 → 1P(1), 1P(2) → 3(СТОП), 4 → 1(ПУСК), 2 → A1, A2 → N. Силовая цепь: 3P(2,4,6) → 1/L1, 3/L2, 5/L3 контактора, а выходы 2/T1, 4/T2, 6/T3 → U1, V1, W1 сверху на двигателе. Нажмите «ПУСК».",
+                objectives: [
+                    { id: "mcb_on", text: "Включить вводные автоматы 3P и 1P под напряжением" },
+                    { id: "pb_wired", text: "Подключить контакты СТОП (3–4) и ПУСК (1–2) в цепь катушки A1–A2 контактора" },
+                    { id: "motor_running", text: "Подключить три фазы двигателя (U1, V1, W1) через контактор и запустить кнопкой «ПУСК»" }
+                ],
+                isThreePhase: true,
+                components: [
+                    {
+                        id: "mains_3p",
+                        type: "mains_3phase",
+                        label: "Ввод 380В / 220В",
+                        x: 40,
+                        y: 60,
+                        terminals: [
+                            { id: "in_L1", label: "L1", subLabel: "Ввод Фаза L1", dx: 34, dy: 112, role: "phase" },
+                            { id: "in_L2", label: "L2", subLabel: "Ввод Фаза L2", dx: 74, dy: 112, role: "phase" },
+                            { id: "in_L3", label: "L3", subLabel: "Ввод Фаза L3", dx: 114, dy: 112, role: "phase" },
+                            { id: "in_N", label: "N", subLabel: "Ввод Ноль N", dx: 158, dy: 112, role: "neutral" }
+                        ]
+                    },
+                    {
+                        id: "mcb_3p",
+                        type: "mcb_3p",
+                        label: "Вводной автомат 3P",
+                        x: 80,
+                        y: 250,
+                        closed: false,
+                        terminals: [
+                            { id: "mcb_1_in", label: "1", subLabel: "Автомат 3P L1 вход (1)", dx: 17, dy: 34, role: "phase" },
+                            { id: "mcb_2_in", label: "3", subLabel: "Автомат 3P L2 вход (3)", dx: 51, dy: 34, role: "phase" },
+                            { id: "mcb_3_in", label: "5", subLabel: "Автомат 3P L3 вход (5)", dx: 85, dy: 34, role: "phase" },
+                            { id: "mcb_1_out", label: "2", subLabel: "Автомат 3P L1 выход (2)", dx: 17, dy: 128, role: "phase" },
+                            { id: "mcb_2_out", label: "4", subLabel: "Автомат 3P L2 выход (4)", dx: 51, dy: 128, role: "phase" },
+                            { id: "mcb_3_out", label: "6", subLabel: "Автомат 3P L3 выход (6)", dx: 85, dy: 128, role: "phase" }
+                        ]
+                    },
+                    {
+                        id: "mcb_1p",
+                        type: "mcb_1p",
+                        label: "Автомат 1P (упр.)",
+                        x: 310,
+                        y: 260,
+                        closed: false,
+                        terminals: [
+                            { id: "mcb1p_in", label: "1", subLabel: "Автомат 1P вход (1)", dx: 27, dy: 28, role: "phase" },
+                            { id: "mcb1p_out", label: "2", subLabel: "Автомат 1P выход (2)", dx: 27, dy: 118, role: "phase" }
+                        ]
+                    },
+                    {
+                        id: "contactor_1",
+                        type: "contactor",
+                        label: "КМИ-10910",
+                        x: 110,
+                        y: 500,
+                        energized: false,
+                        manualPressed: false,
+                        terminals: [
+                            { id: "kmi_A1", label: "A1", subLabel: "Катушка A1", dx: 38, dy: -7, role: "phase" },
+                            { id: "kmi_A2", label: "A2", subLabel: "Катушка A2", dx: 134, dy: -7, role: "neutral" },
+                            { id: "kmi_1L1", label: "1/L1", subLabel: "Вход 1/L1", dx: 38, dy: 33, role: "phase" },
+                            { id: "kmi_3L2", label: "3/L2", subLabel: "Вход 3/L2", dx: 71, dy: 33, role: "phase" },
+                            { id: "kmi_5L3", label: "5/L3", subLabel: "Вход 5/L3", dx: 104, dy: 33, role: "phase" },
+                            { id: "kmi_13NO", label: "13/NO", subLabel: "Доп. контакт 13/NO", dx: 137, dy: 33, role: "phase" },
+                            { id: "kmi_2T1", label: "2/T1", subLabel: "Выход 2/T1", dx: 38, dy: 145, role: "phase" },
+                            { id: "kmi_4T2", label: "4/T2", subLabel: "Выход 4/T2", dx: 71, dy: 145, role: "phase" },
+                            { id: "kmi_6T3", label: "6/T3", subLabel: "Выход 6/T3", dx: 104, dy: 145, role: "phase" },
+                            { id: "kmi_14NO", label: "14/NO", subLabel: "Доп. контакт 14/NO", dx: 137, dy: 145, role: "phase" }
+                        ]
+                    },
+                    {
+                        id: "motor_1",
+                        type: "motor",
+                        label: "Электродвигатель 3~",
+                        x: 410,
+                        y: 740,
+                        terminals: [
+                            { id: "mot_U1", label: "U1", subLabel: "Клемма сверху U1 (Фаза 1)", dx: 48, dy: 0, role: "phase" },
+                            { id: "mot_V1", label: "V1", subLabel: "Клемма сверху V1 (Фаза 2)", dx: 84, dy: 0, role: "phase" },
+                            { id: "mot_W1", label: "W1", subLabel: "Клемма сверху W1 (Фаза 3)", dx: 120, dy: 0, role: "phase" }
+                        ]
+                    },
+                    {
+                        id: "pushbutton_1",
+                        type: "pushbutton_station",
+                        label: "Пост ПУСК / СТОП",
+                        x: 820,
+                        y: 550,
+                        startPressed: false,
+                        stopOpened: false,
+                        terminals: [
+                            { id: "pb_start_1", label: "1", subLabel: "ПУСК контакт 1 (NO)", dx: 0, dy: 34, role: "phase" },
+                            { id: "pb_start_2", label: "2", subLabel: "ПУСК контакт 2 (NO)", dx: 104, dy: 34, role: "phase" },
+                            { id: "pb_stop_3", label: "3", subLabel: "СТОП контакт 3 (NC)", dx: 0, dy: 104, role: "phase" },
+                            { id: "pb_stop_4", label: "4", subLabel: "СТОП контакт 4 (NC)", dx: 104, dy: 104, role: "phase" }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * МОДУЛЬ 2: ДВИЖОК РАСЧЁТА ЦЕПЕЙ (CircuitEngine)
+         * ============================================================================
+         */
+        class CircuitEngine {
+            constructor() {
+                this.components = [];
+                this.wires = [];
+            }
+
+            loadComponents(components) {
+                this.components = JSON.parse(JSON.stringify(components));
+                this.wires = [];
+            }
+
+            addWire(fromId, toId, colorType = "auto") {
+                if (fromId === toId) return null;
+                const exists = this.wires.some(w =>
+                    (w.from === fromId && w.to === toId) ||
+                    (w.from === toId && w.to === fromId)
+                );
+                if (exists) return null;
+
+                const wire = {
+                    id: `wire_${Date.now()}_${Math.random().toString(36).substr(2, 5)}`,
+                    from: fromId,
+                    to: toId,
+                    colorType
+                };
+                this.wires.push(wire);
+                return wire;
+            }
+
+            removeWire(wireId) {
+                this.wires = this.wires.filter(w => w.id !== wireId);
+            }
+
+            buildAdjacencyGraph(includeLoads = false, overrideStates = null) {
+                const adj = new Map();
+                const addEdge = (u, v, edgeMeta = {}) => {
+                    if (!adj.has(u)) adj.set(u, []);
+                    if (!adj.has(v)) adj.set(v, []);
+                    adj.get(u).push({ node: v, ...edgeMeta });
+                    adj.get(v).push({ node: u, ...edgeMeta });
+                };
+
+                for (const wire of this.wires) {
+                    addEdge(wire.from, wire.to, { type: "wire", wireId: wire.id });
+                }
+
+                for (const comp of this.components) {
+                    if (comp.type === "switch") {
+                        const isOn = overrideStates && overrideStates.switchState !== undefined
+                            ? overrideStates.switchState
+                            : !!comp.state;
+                        if (isOn) {
+                            addEdge("sw_in", "sw_out", { type: "switch", compId: comp.id });
+                        }
+                    } else if (comp.type === "traveler_switch") {
+                        const pos = overrideStates && overrideStates[comp.id] !== undefined
+                            ? overrideStates[comp.id]
+                            : (comp.position || 0);
+                        const comId = comp.id === "trav_1" ? "t1_com" : "t2_com";
+                        const c1Id = comp.id === "trav_1" ? "t1_1" : "t2_1";
+                        const c2Id = comp.id === "trav_1" ? "t1_2" : "t2_2";
+                        if (pos === 0) {
+                            addEdge(comId, c1Id, { type: "traveler", compId: comp.id });
+                        } else {
+                            addEdge(comId, c2Id, { type: "traveler", compId: comp.id });
+                        }
+                    } else if (comp.type === "mcb_3p" && comp.closed === true) {
+                        addEdge("mcb_1_in", "mcb_1_out", { type: "mcb_3p", compId: comp.id });
+                        addEdge("mcb_2_in", "mcb_2_out", { type: "mcb_3p", compId: comp.id });
+                        addEdge("mcb_3_in", "mcb_3_out", { type: "mcb_3p", compId: comp.id });
+                    } else if (comp.type === "mcb_1p" && comp.closed === true) {
+                        addEdge("mcb1p_in", "mcb1p_out", { type: "mcb_1p", compId: comp.id });
+                    } else if (comp.type === "pushbutton_station") {
+                        if (!comp.stopOpened) {
+                            addEdge("pb_stop_3", "pb_stop_4", { type: "pb_nc", compId: comp.id });
+                        }
+                        if (comp.startPressed) {
+                            addEdge("pb_start_1", "pb_start_2", { type: "pb_no", compId: comp.id });
+                        }
+                    } else if (comp.type === "contactor" && (comp.energized === true || comp.manualPressed === true)) {
+                        addEdge("kmi_1L1", "kmi_2T1", { type: "contactor_main", compId: comp.id });
+                        addEdge("kmi_3L2", "kmi_4T2", { type: "contactor_main", compId: comp.id });
+                        addEdge("kmi_5L3", "kmi_6T3", { type: "contactor_main", compId: comp.id });
+                        addEdge("kmi_13NO", "kmi_14NO", { type: "contactor_aux", compId: comp.id });
+                    } else if (comp.type === "lamp" && includeLoads) {
+                        addEdge(comp.terminals[0].id, comp.terminals[1].id, { type: comp.type, compId: comp.id });
+                    } else if (comp.type === "motor" && includeLoads) {
+                        if (comp.terminals.length >= 3) {
+                            addEdge("mot_U1", "mot_V1", { type: comp.type, compId: comp.id });
+                            addEdge("mot_V1", "mot_W1", { type: comp.type, compId: comp.id });
+                        } else if (comp.terminals.length >= 2) {
+                            addEdge(comp.terminals[0].id, comp.terminals[1].id, { type: comp.type, compId: comp.id });
+                        }
+                    }
+                }
+
+                return adj;
+            }
+
+            findPath(startId, targetId, adj) {
+                if (!adj.has(startId) || !adj.has(targetId)) return null;
+                const queue = [[startId]];
+                const visited = new Set([startId]);
+
+                while (queue.length > 0) {
+                    const path = queue.shift();
+                    const current = path[path.length - 1];
+                    if (current === targetId) return path;
+
+                    const neighbors = adj.get(current) || [];
+                    for (const edge of neighbors) {
+                        if (!visited.has(edge.node)) {
+                            visited.add(edge.node);
+                            queue.push([...path, edge.node]);
+                        }
+                    }
+                }
+                return null;
+            }
+
+            findAnyPathBetweenSets(starts, targets, adj) {
+                for (const s of starts) {
+                    for (const t of targets) {
+                        const p = this.findPath(s, t, adj);
+                        if (p) return p;
+                    }
+                }
+                return null;
+            }
+
+            isLampLitInState(lamp, overrideStates = null) {
+                if (!lamp) return false;
+                const g = this.buildAdjacencyGraph(true, overrideStates);
+                const path = this.findPath("plug_L", "plug_N", g);
+                if (!path) return false;
+                return path.includes(lamp.terminals[0].id) && path.includes(lamp.terminals[1].id);
+            }
+
+            evaluate(isPowerOn) {
+                const isThreePhase = this.components.some(c => c.type === "mains_3phase");
+                const phaseSources = isThreePhase ? ["in_L1", "in_L2", "in_L3"] : ["plug_L"];
+                const neutralSources = isThreePhase ? ["in_N"] : ["plug_N"];
+
+                const result = {
+                    shortCircuit: false,
+                    shortPathWires: [],
+                    lampLit: false,
+                    switchShunted: false,
+                    phaseBreaksSwitch: false,
+                    switchWorksProperly: false,
+                    travelersConnected: false,
+                    travelersWorkProperly: false,
+                    mcbClosed: false,
+                    coilHasVoltage: false,
+                    pushbuttonWired: false,
+                    contactorEnergized: false,
+                    contactorEngaged: false,
+                    motorRunning: false,
+                    hasAnyWires: this.wires.length > 0
+                };
+
+                const zeroResistanceGraph = this.buildAdjacencyGraph(false);
+                const shortPath = this.findAnyPathBetweenSets(phaseSources, neutralSources, zeroResistanceGraph);
+
+                if (shortPath) {
+                    result.shortCircuit = true;
+                    for (let i = 0; i < shortPath.length - 1; i++) {
+                        const u = shortPath[i];
+                        const v = shortPath[i + 1];
+                        const w = this.wires.find(wire =>
+                            (wire.from === u && wire.to === v) || (wire.from === v && wire.to === u)
+                        );
+                        if (w) result.shortPathWires.push(w.id);
+                    }
+                }
+
+                const sw = this.components.find(c => c.type === "switch");
+                const trav1 = this.components.find(c => c.id === "trav_1");
+                const trav2 = this.components.find(c => c.id === "trav_2");
+                const mcb3p = this.components.find(c => c.type === "mcb_3p");
+                const mcb1p = this.components.find(c => c.type === "mcb_1p");
+                const contactor = this.components.find(c => c.type === "contactor");
+                const pbStation = this.components.find(c => c.type === "pushbutton_station");
+                const lamp = this.components.find(c => c.type === "lamp");
+                const motor = this.components.find(c => c.type === "motor");
+
+                if (mcb3p) {
+                    const mcb1pOk = mcb1p ? !!mcb1p.closed : true;
+                    result.mcbClosed = !!mcb3p.closed && mcb1pOk;
+                }
+
+                if (sw) {
+                    const directBypassWire = this.wires.some(w =>
+                        (w.from === "sw_in" && w.to === "sw_out") || (w.from === "sw_out" && w.to === "sw_in")
+                    );
+                    result.switchShunted = directBypassWire;
+
+                    const litWhenOff = this.isLampLitInState(lamp, { switchState: false });
+                    const litWhenOn = this.isLampLitInState(lamp, { switchState: true });
+                    if (litWhenOff && litWhenOn && !directBypassWire && this.wires.length >= 2) {
+                        result.switchShunted = true;
+                    }
+
+                    const phaseReachesSwIn = this.findAnyPathBetweenSets(phaseSources, ["sw_in"], zeroResistanceGraph) !== null;
+                    const neutralReachesSwIn = this.findAnyPathBetweenSets(neutralSources, ["sw_in"], zeroResistanceGraph) !== null;
+                    result.phaseBreaksSwitch = phaseReachesSwIn && !neutralReachesSwIn && !result.switchShunted;
+                    result.switchWorksProperly = result.phaseBreaksSwitch && !litWhenOff && litWhenOn;
+                }
+
+                if (trav1 && trav2 && lamp) {
+                    const hasWire1 = this.wires.some(w =>
+                        (w.from === "t1_1" && w.to === "t2_1") || (w.from === "t1_1" && w.to === "t2_2") ||
+                        (w.from === "t2_1" && w.to === "t1_1") || (w.from === "t2_2" && w.to === "t1_1")
+                    );
+                    const hasWire2 = this.wires.some(w =>
+                        (w.from === "t1_2" && w.to === "t2_2") || (w.from === "t1_2" && w.to === "t2_1") ||
+                        (w.from === "t2_2" && w.to === "t1_2") || (w.from === "t2_1" && w.to === "t1_2")
+                    );
+                    const phaseReachesT1Com = this.findAnyPathBetweenSets(phaseSources, ["t1_com"], zeroResistanceGraph) !== null;
+                    const neutralReachesT1Com = this.findAnyPathBetweenSets(neutralSources, ["t1_com"], zeroResistanceGraph) !== null;
+                    result.travelersConnected = hasWire1 && hasWire2 && phaseReachesT1Com && !neutralReachesT1Com;
+
+                    const s00 = this.isLampLitInState(lamp, { trav_1: 0, trav_2: 0 });
+                    const s01 = this.isLampLitInState(lamp, { trav_1: 0, trav_2: 1 });
+                    const s10 = this.isLampLitInState(lamp, { trav_1: 1, trav_2: 0 });
+                    const s11 = this.isLampLitInState(lamp, { trav_1: 1, trav_2: 1 });
+
+                    const anyLit = s00 || s01 || s10 || s11;
+                    const anyOff = !s00 || !s01 || !s10 || !s11;
+                    const togglingT1Changes = (s00 !== s10) || (s01 !== s11);
+                    const togglingT2Changes = (s00 !== s01) || (s10 !== s11);
+
+                    result.travelersWorkProperly = result.travelersConnected && anyLit && anyOff && togglingT1Changes && togglingT2Changes;
+                }
+
+                if (contactor) {
+                    const mcb1pOk = mcb1p ? !!mcb1p.closed : true;
+                    const mcbOk = mcb3p ? (!!mcb3p.closed && mcb1pOk) : true;
+                    const pathPhaseToA1 = this.findAnyPathBetweenSets(phaseSources, ["kmi_A1"], zeroResistanceGraph) !== null;
+                    const pathNeutralToA2 = this.findAnyPathBetweenSets(neutralSources, ["kmi_A2"], zeroResistanceGraph) !== null;
+                    const pathPhaseToA2 = this.findAnyPathBetweenSets(phaseSources, ["kmi_A2"], zeroResistanceGraph) !== null;
+                    const pathNeutralToA1 = this.findAnyPathBetweenSets(neutralSources, ["kmi_A1"], zeroResistanceGraph) !== null;
+
+                    const coilWired = (pathPhaseToA1 && pathNeutralToA2) || (pathPhaseToA2 && pathNeutralToA1);
+                    result.coilHasVoltage = !!coilWired;
+
+                    const hasStopInChain = this.wires.some(w =>
+                        w.from === "pb_stop_3" || w.to === "pb_stop_3" ||
+                        w.from === "pb_stop_4" || w.to === "pb_stop_4"
+                    );
+                    const hasStartInChain = this.wires.some(w =>
+                        w.from === "pb_start_1" || w.to === "pb_start_1" ||
+                        w.from === "pb_start_2" || w.to === "pb_start_2"
+                    );
+
+                    result.pushbuttonWired = !!(coilWired && hasStopInChain && hasStartInChain);
+
+                    const pbReady = pbStation ? (!pbStation.stopOpened && pbStation.startPressed) : true;
+
+                    result.contactorEnergized = !!(isPowerOn && mcbOk && coilWired && result.pushbuttonWired && pbReady);
+                    contactor.energized = result.contactorEnergized;
+                    result.contactorEngaged = !!(result.contactorEnergized || contactor.manualPressed);
+                }
+
+                const fullGraph = this.buildAdjacencyGraph(true);
+                const activePath = this.findAnyPathBetweenSets(phaseSources, neutralSources, fullGraph);
+
+                if (activePath && lamp) {
+                    const t1 = lamp.terminals[0].id;
+                    const t2 = lamp.terminals[1].id;
+                    if (activePath.includes(t1) && activePath.includes(t2) && isPowerOn) {
+                        result.lampLit = true;
+                    }
+                }
+
+                if (motor && isPowerOn && result.contactorEngaged) {
+                    if (motor.terminals.length >= 3) {
+                        const energizedGraph = this.buildAdjacencyGraph(false);
+                        const uHasPhase = this.findAnyPathBetweenSets(phaseSources, ["mot_U1"], energizedGraph) !== null;
+                        const vHasPhase = this.findAnyPathBetweenSets(phaseSources, ["mot_V1"], energizedGraph) !== null;
+                        const wHasPhase = this.findAnyPathBetweenSets(phaseSources, ["mot_W1"], energizedGraph) !== null;
+                        result.motorRunning = uHasPhase && vHasPhase && wHasPhase;
+                    } else if (activePath && activePath.includes(motor.terminals[0].id) && activePath.includes(motor.terminals[1].id)) {
+                        result.motorRunning = true;
+                    }
+                }
+
+                return result;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * МОДУЛЬ 3: РЕНДЕРЕР ИНТЕРАКТИВНОГО СТЕНДА (BoardRenderer)
+         * ============================================================================
+         */
+        class BoardRenderer {
+            constructor(svgElement, callbacks) {
+                this.svg = svgElement;
+                this.layerWires = svgElement.querySelector("#layer-wires");
+                this.layerPreview = svgElement.querySelector("#layer-preview-wire");
+                this.layerComponents = svgElement.querySelector("#layer-components");
+                this.layerTerminals = svgElement.querySelector("#layer-terminals");
+                this.layerEffects = svgElement.querySelector("#layer-effects");
+                this.callbacks = callbacks;
+
+                this.selectedTerminal = null;
+                this.draggingComp = null;
+                this.dragMoved = false;
+                this.terminalPositions = new Map();
+                this.bindSvgEvents();
+            }
+
+            bindSvgEvents() {
+                this.svg.addEventListener("mousemove", (e) => {
+                    const pt = this.getSvgPoint(e);
+                    if (this.draggingComp) {
+                        this.handleDragMove(pt);
+                        return;
+                    }
+                    if (this.selectedTerminal) {
+                        this.renderPreviewWire(this.selectedTerminal, pt);
+                    }
+                });
+
+                this.svg.addEventListener("touchmove", (e) => {
+                    if (!e.touches || !e.touches[0]) return;
+                    const pt = this.getSvgPoint(e.touches[0]);
+                    if (this.draggingComp) {
+                        this.handleDragMove(pt);
+                        return;
+                    }
+                    if (this.selectedTerminal) {
+                        this.renderPreviewWire(this.selectedTerminal, pt);
+                    }
+                }, { passive: true });
+
+                const endDrag = () => {
+                    if (this.draggingComp) {
+                        this.draggingComp = null;
+                        setTimeout(() => { this.dragMoved = false; }, 0);
+                    }
+                };
+                this.svg.addEventListener("mouseup", endDrag);
+                this.svg.addEventListener("touchend", endDrag);
+                this.svg.addEventListener("mouseleave", endDrag);
+
+                this.svg.addEventListener("click", (e) => {
+                    if (this.dragMoved) return;
+                    if (!e.target.closest(".terminal-group") && !e.target.closest(".switch-interactive")) {
+                        if (this.selectedTerminal) {
+                            this.clearSelection();
+                            this.callbacks.onCancelSelection();
+                        }
+                    }
+                });
+            }
+
+            startComponentDrag(comp, evt) {
+                if (evt.button !== undefined && evt.button !== 0) return;
+                const pt = this.getSvgPoint(evt);
+                this.draggingComp = {
+                    comp,
+                    offsetX: pt.x - comp.x,
+                    offsetY: pt.y - comp.y
+                };
+                this.dragMoved = false;
+            }
+
+            handleDragMove(pt) {
+                if (!this.draggingComp) return;
+                const { comp, offsetX, offsetY } = this.draggingComp;
+                const nextX = Math.max(12, Math.min(960, Math.round((pt.x - offsetX) / 10) * 10));
+                const nextY = Math.max(45, Math.min(780, Math.round((pt.y - offsetY) / 10) * 10));
+                if (nextX !== comp.x || nextY !== comp.y) {
+                    comp.x = nextX;
+                    comp.y = nextY;
+                    this.dragMoved = true;
+                    if (this.callbacks.onComponentMove) {
+                        this.callbacks.onComponentMove();
+                    }
+                }
+            }
+
+            attachDragBehavior(groupEl, comp) {
+                groupEl.style.cursor = "grab";
+                groupEl.addEventListener("mousedown", (e) => {
+                    if (e.target.closest(".switch-interactive") || e.target.closest(".terminal-group")) return;
+                    e.stopPropagation();
+                    this.startComponentDrag(comp, e);
+                });
+                groupEl.addEventListener("touchstart", (e) => {
+                    if (e.target.closest(".switch-interactive") || e.target.closest(".terminal-group")) return;
+                    if (e.touches && e.touches[0]) {
+                        e.stopPropagation();
+                        this.startComponentDrag(comp, e.touches[0]);
+                    }
+                }, { passive: true });
+            }
+
+            getSvgPoint(evt) {
+                const pt = this.svg.createSVGPoint();
+                pt.x = evt.clientX;
+                pt.y = evt.clientY;
+                const ctm = this.svg.getScreenCTM();
+                return ctm ? pt.matrixTransform(ctm.inverse()) : pt;
+            }
+
+            clearSelection() {
+                this.selectedTerminal = null;
+                this.layerPreview.innerHTML = "";
+                this.svg.querySelectorAll(".terminal-selected-ring").forEach(el => el.remove());
+            }
+
+            render(components, wires, state) {
+                this.terminalPositions.clear();
+                this.layerComponents.innerHTML = "";
+                this.layerTerminals.innerHTML = "";
+                this.layerWires.innerHTML = "";
+                this.layerEffects.innerHTML = "";
+
+                components.forEach(comp => {
+                    if (comp.type === "plug") this.drawPlug(comp, state.isPowerOn, state.evalResult.shortCircuit);
+                    if (comp.type === "mains_3phase") this.drawMains3Phase(comp, state.isPowerOn, state.evalResult.shortCircuit);
+                    if (comp.type === "mcb_3p") this.drawMcb3P(comp);
+                    if (comp.type === "mcb_1p") this.drawMcb1P(comp);
+                    if (comp.type === "switch") this.drawSwitch(comp);
+                    if (comp.type === "traveler_switch") this.drawTravelerSwitch(comp);
+                    if (comp.type === "lamp") this.drawLamp(comp, state.evalResult.lampLit);
+                    if (comp.type === "pushbutton_station") this.drawPushbuttonStation(comp);
+                    if (comp.type === "contactor") this.drawContactor(comp, state.evalResult.contactorEnergized, !!comp.manualPressed);
+                    if (comp.type === "motor") this.drawMotor(comp, state.evalResult.motorRunning);
+
+                    comp.terminals.forEach(term => {
+                        const absX = comp.x + term.dx;
+                        const absY = comp.y + term.dy;
+                        this.terminalPositions.set(term.id, { x: absX, y: absY, ...term });
+                    });
+                });
+
+                wires.forEach(wire => {
+                    const p1 = this.terminalPositions.get(wire.from);
+                    const p2 = this.terminalPositions.get(wire.to);
+                    if (p1 && p2) {
+                        const isShort = state.isPowerOn && state.evalResult.shortPathWires.includes(wire.id);
+                        this.drawWire(wire, p1, p2, isShort);
+                    }
+                });
+
+                this.terminalPositions.forEach((pos, termId) => {
+                    this.drawTerminal(termId, pos);
+                });
+
+                this.drawWireLabels(wires);
+
+                if (state.isPowerOn && state.evalResult.shortCircuit) {
+                    this.drawShortCircuitEffects(components);
+                }
+            }
+
+            getWireHexColor(wire, p1, p2) {
+                if (wire.colorType === "phase") return "#d97706";
+                if (wire.colorType === "neutral") return "#0ea5e9";
+                if (p1.label === "L2" || p2.label === "L2") return "#eab308";
+                if (p1.label === "L3" || p2.label === "L3") return "#ef4444";
+                if (p1.role === "phase" || p2.role === "phase") return "#d97706";
+                if (p1.role === "neutral" || p2.role === "neutral") return "#0ea5e9";
+                return "#94a3b8";
+            }
+
+            createBezierPath(x1, y1, x2, y2) {
+                const dx = Math.abs(x2 - x1);
+                const dy = Math.abs(y2 - y1);
+                const sag = Math.min(48, Math.max(16, dx * 0.16 + dy * 0.06));
+                const cx1 = x1 + (x2 >= x1 ? dx * 0.42 : -dx * 0.42);
+                const cy1 = y1 + sag;
+                const cx2 = x2 - (x2 >= x1 ? dx * 0.42 : -dx * 0.42);
+                const cy2 = y2 + sag;
+                return {
+                    d: `M ${x1} ${y1} C ${cx1} ${cy1}, ${cx2} ${cy2}, ${x2} ${y2}`,
+                    midX: (x1 + x2) / 2,
+                    midY: (y1 + y2) / 2 + sag * 0.5
+                };
+            }
+
+            drawWire(wire, p1, p2, isShort) {
+                const { d } = this.createBezierPath(p1.x, p1.y, p2.x, p2.y);
+                const color = this.getWireHexColor(wire, p1, p2);
+
+                const group = document.createElementNS("http://www.w3.org/2000/svg", "g");
+
+                const hitArea = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                hitArea.setAttribute("d", d);
+                hitArea.setAttribute("fill", "none");
+                hitArea.setAttribute("stroke", "transparent");
+                hitArea.setAttribute("stroke-width", "22");
+                hitArea.style.cursor = "pointer";
+
+                const casing = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                casing.setAttribute("d", d);
+                casing.setAttribute("fill", "none");
+                casing.setAttribute("stroke", "#020617");
+                casing.setAttribute("stroke-width", "8");
+                casing.setAttribute("stroke-linecap", "round");
+                casing.setAttribute("opacity", "0.75");
+
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("d", d);
+                path.setAttribute("fill", "none");
+                path.setAttribute("stroke", color);
+                path.setAttribute("stroke-width", "5");
+                path.setAttribute("stroke-linecap", "round");
+                path.classList.add("wire-path");
+                if (isShort) path.classList.add("wire-short");
+
+                const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+                title.textContent = `${p1.label} → ${p2.label} (нажмите, чтобы удалить провод)`;
+                group.appendChild(title);
+
+                const onRemove = (e) => {
+                    e.stopPropagation();
+                    this.callbacks.onWireClick(wire.id);
+                };
+
+                hitArea.addEventListener("click", onRemove);
+                path.addEventListener("click", onRemove);
+
+                group.appendChild(casing);
+                group.appendChild(path);
+                group.appendChild(hitArea);
+                this.layerWires.appendChild(group);
+            }
+
+            drawWireLabels(wires) {
+                wires.forEach(wire => {
+                    const p1 = this.terminalPositions.get(wire.from);
+                    const p2 = this.terminalPositions.get(wire.to);
+                    if (!p1 || !p2) return;
+
+                    const { midX, midY } = this.createBezierPath(p1.x, p1.y, p2.x, p2.y);
+                    const tagText = `${p1.label}–${p2.label}`;
+                    const boxW = Math.max(44, tagText.length * 7.2 + 12);
+
+                    const tagG = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    tagG.setAttribute("transform", `translate(${midX}, ${midY})`);
+                    tagG.style.pointerEvents = "none";
+
+                    tagG.innerHTML = `
+                        <rect x="${-boxW / 2}" y="-9" width="${boxW}" height="18" rx="6" fill="#0f172a" fill-opacity="0.92" stroke="#334155" stroke-width="1"/>
+                        <text x="0" y="3.5" text-anchor="middle" fill="#e2e8f0" font-size="9" font-family="JetBrains Mono" font-weight="700">${tagText}</text>
+                    `;
+                    this.layerEffects.appendChild(tagG);
+                });
+            }
+
+            renderPreviewWire(fromTerm, pt) {
+                this.layerPreview.innerHTML = "";
+                const { d } = this.createBezierPath(fromTerm.x, fromTerm.y, pt.x, pt.y);
+                const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                path.setAttribute("d", d);
+                path.setAttribute("fill", "none");
+                path.setAttribute("stroke", "#38bdf8");
+                path.setAttribute("stroke-width", "4.5");
+                path.setAttribute("stroke-dasharray", "8 5");
+                path.setAttribute("stroke-linecap", "round");
+                this.layerPreview.appendChild(path);
+            }
+
+            drawTerminal(termId, pos) {
+                const existing = this.layerTerminals.querySelector(`[data-term-id="${termId}"]`);
+                if (existing) existing.remove();
+
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${pos.x}, ${pos.y})`);
+                g.classList.add("terminal-group");
+                g.dataset.termId = termId;
+
+                const isSelected = this.selectedTerminal && this.selectedTerminal.id === termId;
+                let fill = "#64748b";
+                if (pos.label === "L2") fill = "#eab308";
+                else if (pos.label === "L3") fill = "#ef4444";
+                else if (pos.role === "phase") fill = "#d97706";
+                else if (pos.role === "neutral") fill = "#0ea5e9";
+
+                if (isSelected) {
+                    const selRing = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                    selRing.setAttribute("r", "16");
+                    selRing.setAttribute("fill", "none");
+                    selRing.setAttribute("stroke", "#38bdf8");
+                    selRing.setAttribute("stroke-width", "2.5");
+                    selRing.setAttribute("stroke-dasharray", "4 3");
+                    selRing.classList.add("terminal-selected-ring");
+                    g.appendChild(selRing);
+                }
+
+                const hitCircle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                hitCircle.setAttribute("r", "19");
+                hitCircle.setAttribute("fill", "transparent");
+
+                const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                ring.setAttribute("r", "9.5");
+                ring.setAttribute("fill", "#0f172a");
+                ring.setAttribute("stroke", fill);
+                ring.setAttribute("stroke-width", "2.5");
+                ring.classList.add("terminal-ring");
+
+                const dot = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+                dot.setAttribute("r", "4");
+                dot.setAttribute("fill", fill);
+
+                const title = document.createElementNS("http://www.w3.org/2000/svg", "title");
+                title.textContent = `${pos.subLabel || pos.label} — нажмите для подключения`;
+
+                g.appendChild(title);
+                g.appendChild(hitCircle);
+                g.appendChild(ring);
+                g.appendChild(dot);
+
+                g.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (!this.selectedTerminal) {
+                        this.selectedTerminal = { id: termId, ...pos };
+                        this.callbacks.onTerminalSelect(pos);
+                        this.drawTerminal(termId, pos);
+                    } else if (this.selectedTerminal.id === termId) {
+                        this.clearSelection();
+                        this.callbacks.onCancelSelection();
+                    } else {
+                        const firstId = this.selectedTerminal.id;
+                        this.clearSelection();
+                        this.callbacks.onConnectTerminals(firstId, termId);
+                    }
+                });
+
+                this.layerTerminals.appendChild(g);
+            }
+
+            drawMcb3P(comp) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${comp.x}, ${comp.y})`);
+                g.setAttribute("filter", "url(#compShadow)");
+
+                const closed = !!comp.closed;
+                const handleY = closed ? 54 : 84;
+
+                g.innerHTML = `
+                    <rect x="0" y="0" width="102" height="162" rx="8" fill="#e2e8f0" stroke="${closed ? '#10b981' : '#64748b'}" stroke-width="2.2"/>
+                    <line x1="34" y1="2" x2="34" y2="160" stroke="#94a3b8" stroke-width="1.2"/>
+                    <line x1="68" y1="2" x2="68" y2="160" stroke="#94a3b8" stroke-width="1.2"/>
+
+                    <circle cx="17" cy="34" r="9" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                    <circle cx="17" cy="34" r="5" fill="#1e293b"/>
+                    <text x="27" y="24" fill="#0f172a" font-size="10" font-family="JetBrains Mono" font-weight="bold">1</text>
+
+                    <circle cx="51" cy="34" r="9" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                    <circle cx="51" cy="34" r="5" fill="#1e293b"/>
+                    <text x="61" y="24" fill="#0f172a" font-size="10" font-family="JetBrains Mono" font-weight="bold">3</text>
+
+                    <circle cx="85" cy="34" r="9" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                    <circle cx="85" cy="34" r="5" fill="#1e293b"/>
+                    <text x="94" y="24" fill="#0f172a" font-size="10" font-family="JetBrains Mono" font-weight="bold">5</text>
+
+                    <rect x="4" y="48" width="94" height="66" rx="5" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.2"/>
+                    <text x="10" y="60" fill="#0f172a" font-size="7.5" font-family="JetBrains Mono" font-weight="bold">iEK</text>
+                    <text x="10" y="68" fill="#334155" font-size="5.5" font-family="JetBrains Mono">ВА47-60МА</text>
+                    <text x="10" y="88" fill="#0f172a" font-size="8.5" font-family="JetBrains Mono" font-weight="bold">D32</text>
+                    <text x="10" y="97" fill="#334155" font-size="6.5" font-family="JetBrains Mono">400 B~</text>
+
+                    <rect x="12" y="102" width="12" height="5" rx="2.5" fill="${closed ? '#ef4444' : '#7f1d1d'}"/>
+                    <rect x="45" y="102" width="12" height="5" rx="2.5" fill="${closed ? '#ef4444' : '#7f1d1d'}"/>
+                    <rect x="78" y="102" width="12" height="5" rx="2.5" fill="${closed ? '#ef4444' : '#7f1d1d'}"/>
+
+                    <line x1="76" y1="62" x2="76" y2="72" stroke="#1e293b" stroke-width="1"/>
+                    <line x1="84" y1="62" x2="84" y2="72" stroke="#1e293b" stroke-width="1"/>
+                    <line x1="92" y1="62" x2="92" y2="72" stroke="#1e293b" stroke-width="1"/>
+                    <line x1="74" y1="72" x2="94" y2="72" stroke="#1e293b" stroke-width="1.2"/>
+                    <line x1="76" y1="84" x2="76" y2="94" stroke="#1e293b" stroke-width="1"/>
+                    <line x1="84" y1="84" x2="84" y2="94" stroke="#1e293b" stroke-width="1"/>
+                    <line x1="92" y1="84" x2="92" y2="94" stroke="#1e293b" stroke-width="1"/>
+
+                    <g class="mcb-toggle-zone switch-interactive">
+                        <rect x="8" y="${handleY}" width="20" height="14" rx="3" fill="#facc15" stroke="#ca8a04" stroke-width="1.2"/>
+                        <rect x="16" y="${handleY + 4}" width="4" height="6" rx="1" fill="#1e293b"/>
+
+                        <rect x="41" y="${handleY}" width="20" height="14" rx="3" fill="#facc15" stroke="#ca8a04" stroke-width="1.2"/>
+                        <rect x="49" y="${handleY + 4}" width="4" height="6" rx="1" fill="#1e293b"/>
+
+                        <rect x="74" y="${handleY}" width="20" height="14" rx="3" fill="#facc15" stroke="#ca8a04" stroke-width="1.2"/>
+                        <rect x="82" y="${handleY + 4}" width="4" height="6" rx="1" fill="#1e293b"/>
+                    </g>
+
+                    <circle cx="17" cy="128" r="9" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                    <circle cx="17" cy="128" r="5" fill="#1e293b"/>
+                    <text x="17" y="152" text-anchor="middle" fill="#0f172a" font-size="10" font-family="JetBrains Mono" font-weight="bold">2</text>
+
+                    <circle cx="51" cy="128" r="9" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                    <circle cx="51" cy="128" r="5" fill="#1e293b"/>
+                    <text x="51" y="152" text-anchor="middle" fill="#0f172a" font-size="10" font-family="JetBrains Mono" font-weight="bold">4</text>
+
+                    <circle cx="85" cy="128" r="9" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                    <circle cx="85" cy="128" r="5" fill="#1e293b"/>
+                    <text x="85" y="152" text-anchor="middle" fill="#0f172a" font-size="10" font-family="JetBrains Mono" font-weight="bold">6</text>
+
+                    <text x="51" y="-12" text-anchor="middle" fill="#cbd5e1" font-size="11.5" font-weight="600">${comp.label}</text>
+                `;
+
+                g.querySelector(".mcb-toggle-zone").addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (this.callbacks.onMcbToggle) this.callbacks.onMcbToggle(comp.id);
+                });
+
+                this.attachDragBehavior(g, comp);
+                this.layerComponents.appendChild(g);
+            }
+
+            drawMcb1P(comp) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${comp.x}, ${comp.y})`);
+                g.setAttribute("filter", "url(#compShadow)");
+
+                const closed = !!comp.closed;
+                const handleY = closed ? 54 : 82;
+
+                g.innerHTML = `
+                    <rect x="0" y="0" width="54" height="148" rx="7" fill="#e2e8f0" stroke="${closed ? '#10b981' : '#64748b'}" stroke-width="2"/>
+                    <text x="27" y="15" text-anchor="middle" fill="#0f172a" font-size="8.5" font-family="JetBrains Mono" font-weight="bold">1</text>
+                    <circle cx="27" cy="28" r="7.5" fill="#cbd5e1" stroke="#475569" stroke-width="1.3"/>
+                    <circle cx="27" cy="28" r="4" fill="#1e293b"/>
+
+                    <rect x="4" y="42" width="46" height="64" rx="4" fill="#f1f5f9" stroke="#94a3b8" stroke-width="1.1"/>
+                    <text x="27" y="52" text-anchor="middle" fill="#0f172a" font-size="7" font-family="JetBrains Mono" font-weight="bold">ВА47-1P</text>
+                    <text x="27" y="72" text-anchor="middle" fill="#334155" font-size="7" font-family="JetBrains Mono">C6 • 230В</text>
+
+                    <g class="mcb1p-toggle-zone switch-interactive">
+                        <rect x="13" y="${handleY}" width="28" height="13" rx="3" fill="#facc15" stroke="#ca8a04" stroke-width="1.1"/>
+                        <text x="27" y="${handleY + 9.5}" text-anchor="middle" fill="#0f172a" font-size="7.5" font-family="JetBrains Mono" font-weight="bold">
+                            ${closed ? 'ON' : 'OFF'}
+                        </text>
+                    </g>
+
+                    <rect x="19" y="98" width="16" height="4.5" rx="2" fill="${closed ? '#ef4444' : '#7f1d1d'}"/>
+
+                    <circle cx="27" cy="118" r="7.5" fill="#cbd5e1" stroke="#475569" stroke-width="1.3"/>
+                    <circle cx="27" cy="118" r="4" fill="#1e293b"/>
+                    <text x="27" y="139" text-anchor="middle" fill="#0f172a" font-size="8.5" font-family="JetBrains Mono" font-weight="bold">2</text>
+
+                    <text x="27" y="-12" text-anchor="middle" fill="#cbd5e1" font-size="10.5" font-weight="600">${comp.label}</text>
+                `;
+
+                g.querySelector(".mcb1p-toggle-zone").addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (this.callbacks.onMcbToggle) this.callbacks.onMcbToggle(comp.id);
+                });
+
+                this.attachDragBehavior(g, comp);
+                this.layerComponents.appendChild(g);
+            }
+
+            drawPlug(comp, isPowerOn, isShort) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${comp.x}, ${comp.y})`);
+                g.setAttribute("filter", "url(#compShadow)");
+
+                const activeBorder = isShort ? "#ef4444" : (isPowerOn ? "#10b981" : "#475569");
+
+                g.innerHTML = `
+                    <rect x="0" y="0" width="115" height="170" rx="18" fill="#1e293b" stroke="${activeBorder}" stroke-width="2.5"/>
+                    <rect x="14" y="14" width="87" height="142" rx="12" fill="#0f172a"/>
+                    <rect x="86" y="34" width="16" height="22" rx="3" fill="#d97706"/>
+                    <rect x="86" y="114" width="16" height="22" rx="3" fill="#0ea5e9"/>
+                    <text x="52" y="50" fill="#fbbf24" font-size="13" font-weight="700" font-family="JetBrains Mono">L (ФАЗА)</text>
+                    <text x="52" y="130" fill="#38bdf8" font-size="13" font-weight="700" font-family="JetBrains Mono">N (НОЛЬ)</text>
+                    <text x="57" y="-12" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="600">${comp.label}</text>
+                    <text x="57" y="190" text-anchor="middle" fill="${isShort ? '#f87171' : (isPowerOn ? '#34d399' : '#64748b')}" font-size="11" font-family="JetBrains Mono">
+                        ${isShort ? 'АВТОМАТ ВЫБИТ!' : (isPowerOn ? 'ПОД НАПРЯЖЕНИЕМ' : 'ВИЛКА ОТКЛЮЧЕНА')}
+                    </text>
+                `;
+                this.attachDragBehavior(g, comp);
+                this.layerComponents.appendChild(g);
+            }
+
+            drawMains3Phase(comp, isPowerOn, isShort) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${comp.x}, ${comp.y})`);
+                g.setAttribute("filter", "url(#compShadow)");
+
+                const borderCol = isShort ? "#ef4444" : (isPowerOn ? "#10b981" : "#475569");
+
+                g.innerHTML = `
+                    <rect x="0" y="0" width="190" height="112" rx="14" fill="#1e293b" stroke="${borderCol}" stroke-width="2.2"/>
+                    <rect x="10" y="10" width="170" height="92" rx="10" fill="#0f172a"/>
+
+                    <text x="34" y="34" text-anchor="middle" fill="#fbbf24" font-size="11" font-weight="700" font-family="JetBrains Mono">L1</text>
+                    <text x="74" y="34" text-anchor="middle" fill="#facc15" font-size="11" font-weight="700" font-family="JetBrains Mono">L2</text>
+                    <text x="114" y="34" text-anchor="middle" fill="#f87171" font-size="11" font-weight="700" font-family="JetBrains Mono">L3</text>
+                    <text x="158" y="34" text-anchor="middle" fill="#38bdf8" font-size="11" font-weight="700" font-family="JetBrains Mono">N</text>
+
+                    <line x1="34" y1="44" x2="34" y2="98" stroke="#d97706" stroke-width="2.5"/>
+                    <line x1="74" y1="44" x2="74" y2="98" stroke="#eab308" stroke-width="2.5"/>
+                    <line x1="114" y1="44" x2="114" y2="98" stroke="#ef4444" stroke-width="2.5"/>
+                    <line x1="158" y1="44" x2="158" y2="98" stroke="#0ea5e9" stroke-width="2.5"/>
+
+                    <text x="95" y="-12" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="600">${comp.label}</text>
+                    <text x="95" y="128" text-anchor="middle" fill="${isShort ? '#f87171' : (isPowerOn ? '#34d399' : '#64748b')}" font-size="9.5" font-family="JetBrains Mono">
+                        ${isShort ? 'АВАРИЯ КЗ!' : (isPowerOn ? '380В АКТИВНО' : 'ВВОД ВЫКЛ')}
+                    </text>
+                `;
+                this.attachDragBehavior(g, comp);
+                this.layerComponents.appendChild(g);
+            }
+
+            drawSwitch(comp) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${comp.x}, ${comp.y})`);
+                g.setAttribute("filter", "url(#compShadow)");
+
+                const isOn = !!comp.state;
+                const bridgeLine = isOn
+                    ? `<line x1="22" y1="65" x2="88" y2="65" stroke="#34d399" stroke-width="4" stroke-linecap="round"/>`
+                    : `<line x1="22" y1="65" x2="82" y2="42" stroke="#f87171" stroke-width="4" stroke-linecap="round"/>`;
+
+                g.innerHTML = `
+                    <rect x="0" y="0" width="110" height="130" rx="16" fill="#1e293b" stroke="#475569" stroke-width="2.5"/>
+                    <rect x="14" y="14" width="82" height="102" rx="10" fill="#0f172a"/>
+                    <g class="switch-toggle-zone switch-interactive">
+                        <rect x="26" y="24" width="58" height="32" rx="6" fill="${isOn ? '#065f46' : '#1e293b'}" stroke="${isOn ? '#10b981' : '#475569'}" stroke-width="1.5"/>
+                        <text x="55" y="44" text-anchor="middle" fill="${isOn ? '#6ee7b7' : '#94a3b8'}" font-size="11" font-weight="700" font-family="JetBrains Mono">
+                            ${isOn ? 'ВКЛ (I)' : 'ВЫКЛ (0)'}
+                        </text>
+                    </g>
+                    ${bridgeLine}
+                    <text x="16" y="88" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">IN</text>
+                    <text x="94" y="88" text-anchor="end" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">OUT</text>
+                    <text x="55" y="-12" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="600">${comp.label}</text>
+                    <text x="55" y="148" text-anchor="middle" fill="#64748b" font-size="10.5" font-family="JetBrains Mono">Нажмите на клавишу</text>
+                `;
+
+                g.querySelector(".switch-toggle-zone").addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (this.callbacks.onSwitchToggle) this.callbacks.onSwitchToggle(comp.id);
+                });
+
+                this.attachDragBehavior(g, comp);
+                this.layerComponents.appendChild(g);
+            }
+
+            drawTravelerSwitch(comp) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${comp.x}, ${comp.y})`);
+                g.setAttribute("filter", "url(#compShadow)");
+
+                const pos = comp.position || 0;
+                const isLeft = comp.id === "trav_1";
+                const xCom = isLeft ? 20 : 96;
+                const x1 = isLeft ? 96 : 20;
+                const x2 = isLeft ? 96 : 20;
+                const targetX = pos === 0 ? x1 : x2;
+                const targetY = pos === 0 ? 38 : 102;
+
+                g.innerHTML = `
+                    <rect x="0" y="0" width="116" height="140" rx="16" fill="#1e293b" stroke="#475569" stroke-width="2.5"/>
+                    <rect x="12" y="12" width="92" height="116" rx="10" fill="#0f172a"/>
+                    <line x1="${xCom}" y1="70" x2="${targetX}" y2="${targetY}" stroke="#fbbf24" stroke-width="4" stroke-linecap="round"/>
+                    <g class="traveler-toggle-zone switch-interactive">
+                        <rect x="24" y="54" width="68" height="32" rx="7" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+                        <text x="58" y="74" text-anchor="middle" fill="#7dd3fc" font-size="10.5" font-weight="700" font-family="JetBrains Mono">
+                            ${pos === 0 ? '→ КОНТ. 1' : '→ КОНТ. 2'}
+                        </text>
+                    </g>
+                    <text x="${isLeft ? 18 : 98}" y="92" text-anchor="${isLeft ? 'start' : 'end'}" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono">COM</text>
+                    <text x="${isLeft ? 98 : 18}" y="30" text-anchor="${isLeft ? 'end' : 'start'}" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">1</text>
+                    <text x="${isLeft ? 98 : 18}" y="122" text-anchor="${isLeft ? 'end' : 'start'}" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">2</text>
+                    <text x="58" y="-12" text-anchor="middle" fill="#cbd5e1" font-size="12.5" font-weight="600">${comp.label}</text>
+                    <text x="58" y="158" text-anchor="middle" fill="#64748b" font-size="10" font-family="JetBrains Mono">Переключить (1 / 2)</text>
+                `;
+
+                g.querySelector(".traveler-toggle-zone").addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (this.callbacks.onTravelerToggle) this.callbacks.onTravelerToggle(comp.id);
+                });
+
+                this.attachDragBehavior(g, comp);
+                this.layerComponents.appendChild(g);
+            }
+
+            drawPushbuttonStation(comp) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${comp.x}, ${comp.y})`);
+                g.setAttribute("filter", "url(#compShadow)");
+
+                const stopActive = !!comp.stopOpened;
+                const startActive = !!comp.startPressed;
+
+                const noBridge = startActive
+                    ? `<line x1="12" y1="34" x2="92" y2="34" stroke="#4ade80" stroke-width="2.5"/>`
+                    : `<line x1="12" y1="34" x2="88" y2="23" stroke="#475569" stroke-width="2" stroke-dasharray="3 3"/>`;
+
+                const ncBridge = !stopActive
+                    ? `<line x1="12" y1="104" x2="92" y2="104" stroke="#f87171" stroke-width="2.5" stroke-dasharray="4 3"/>`
+                    : `<line x1="12" y1="104" x2="88" y2="94" stroke="#fca5a5" stroke-width="2.5"/>`;
+
+                g.innerHTML = `
+                    <rect x="0" y="0" width="104" height="148" rx="14" fill="#1e293b" stroke="#475569" stroke-width="2.2"/>
+                    <rect x="12" y="12" width="80" height="124" rx="9" fill="#0f172a"/>
+
+                    ${noBridge}
+                    ${ncBridge}
+
+                    <g class="pb-start-btn switch-interactive">
+                        <rect x="20" y="18" width="64" height="44" rx="8" fill="${startActive ? '#14532d' : '#052e16'}" stroke="${startActive ? '#4ade80' : '#22c55e'}" stroke-width="2"/>
+                        <circle cx="52" cy="35" r="9" fill="${startActive ? '#4ade80' : '#16a34a'}"/>
+                        <text x="52" y="56" text-anchor="middle" fill="#bbf7d0" font-size="8.5" font-family="JetBrains Mono" font-weight="bold">
+                            ${startActive ? 'ПУСК (1-2)' : 'ПУСК (1-2)'}
+                        </text>
+                    </g>
+
+                    <g class="pb-stop-btn switch-interactive">
+                        <rect x="20" y="76" width="64" height="46" rx="8" fill="${stopActive ? '#7f1d1d' : '#450a0a'}" stroke="${stopActive ? '#f87171' : '#ef4444'}" stroke-width="2"/>
+                        <circle cx="52" cy="94" r="9" fill="${stopActive ? '#fca5a5' : '#ef4444'}"/>
+                        <text x="52" y="115" text-anchor="middle" fill="#fecaca" font-size="8.5" font-family="JetBrains Mono" font-weight="bold">
+                            ${stopActive ? 'СТОП (3-4)' : 'СТОП (3-4)'}
+                        </text>
+                    </g>
+
+                    <rect x="-22" y="23" width="20" height="14" rx="4" fill="#1e293b" stroke="#4ade80" stroke-width="1"/>
+                    <text x="-12" y="33" text-anchor="middle" fill="#86efac" font-size="8" font-family="JetBrains Mono" font-weight="bold">1</text>
+
+                    <rect x="106" y="23" width="20" height="14" rx="4" fill="#1e293b" stroke="#4ade80" stroke-width="1"/>
+                    <text x="116" y="33" text-anchor="middle" fill="#86efac" font-size="8" font-family="JetBrains Mono" font-weight="bold">2</text>
+
+                    <rect x="-22" y="93" width="20" height="14" rx="4" fill="#1e293b" stroke="#f87171" stroke-width="1"/>
+                    <text x="-12" y="103" text-anchor="middle" fill="#fca5a5" font-size="8" font-family="JetBrains Mono" font-weight="bold">3</text>
+
+                    <rect x="106" y="93" width="20" height="14" rx="4" fill="#1e293b" stroke="#f87171" stroke-width="1"/>
+                    <text x="116" y="103" text-anchor="middle" fill="#fca5a5" font-size="8" font-family="JetBrains Mono" font-weight="bold">4</text>
+
+                    <text x="52" y="-12" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="600">${comp.label}</text>
+                    <text x="52" y="162" text-anchor="middle" fill="#64748b" font-size="8.5" font-family="JetBrains Mono">NO: 1–2 • NC: 3–4</text>
+                `;
+
+                g.querySelector(".pb-start-btn").addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (this.callbacks.onPushbuttonAction) this.callbacks.onPushbuttonAction(comp.id, "start");
+                });
+
+                g.querySelector(".pb-stop-btn").addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (this.callbacks.onPushbuttonAction) this.callbacks.onPushbuttonAction(comp.id, "stop");
+                });
+
+                this.attachDragBehavior(g, comp);
+                this.layerComponents.appendChild(g);
+            }
+
+            drawContactor(comp, isEnergized, isManualPressed = false) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${comp.x}, ${comp.y})`);
+                g.setAttribute("filter", "url(#compShadow)");
+
+                const isEngaged = isEnergized || isManualPressed;
+                const strokeColor = isEngaged ? "#10b981" : "#334155";
+                const yellowShift = isEngaged ? 5 : 0;
+
+                const statusLabel = isEnergized
+                    ? "КАТУШКА ВКЛ (КОНТАКТЫ ЗАМКНУТЫ)"
+                    : (isManualPressed ? "РУЧНОЙ ПРИВОД НАЖАТ" : "КАТУШКА ВЫКЛ • НАЖМИТЕ НА ЯКОРЬ");
+
+                g.innerHTML = `
+                    <rect x="14" y="-18" width="148" height="16" rx="4" fill="#1e293b" stroke="#475569" stroke-width="1.5"/>
+                    <rect x="52" y="-15" width="70" height="8" rx="2" fill="#2563eb"/>
+                    <text x="38" y="-13" text-anchor="middle" fill="#f8fafc" font-size="7.5" font-family="JetBrains Mono" font-weight="bold">A1</text>
+                    <text x="134" y="-13" text-anchor="middle" fill="#f8fafc" font-size="7.5" font-family="JetBrains Mono" font-weight="bold">A2</text>
+
+                    <rect x="14" y="0" width="148" height="176" rx="8" fill="#111827" stroke="${strokeColor}" stroke-width="2.5"/>
+                    <rect x="0" y="6" width="18" height="164" rx="5" fill="#1f2937" stroke="#374151" stroke-width="1.5"/>
+                    <rect x="4" y="72" width="10" height="22" rx="2" fill="#090d16"/>
+
+                    <rect x="24" y="8" width="132" height="36" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+                    <text x="38" y="19" text-anchor="middle" fill="#0f172a" font-size="8" font-family="JetBrains Mono" font-weight="bold">1 <tspan font-size="6">L1</tspan></text>
+                    <text x="71" y="19" text-anchor="middle" fill="#0f172a" font-size="8" font-family="JetBrains Mono" font-weight="bold">3 <tspan font-size="6">L2</tspan></text>
+                    <text x="104" y="19" text-anchor="middle" fill="#0f172a" font-size="8" font-family="JetBrains Mono" font-weight="bold">5 <tspan font-size="6">L3</tspan></text>
+                    <text x="137" y="19" text-anchor="middle" fill="#0f172a" font-size="8" font-family="JetBrains Mono" font-weight="bold">13 <tspan font-size="6">NO</tspan></text>
+
+                    <circle cx="38" cy="33" r="6" fill="#111827"/>
+                    <line x1="34" y1="31" x2="42" y2="35" stroke="#9ca3af" stroke-width="1.3"/>
+                    <circle cx="71" cy="33" r="6" fill="#111827"/>
+                    <line x1="67" y1="31" x2="75" y2="35" stroke="#9ca3af" stroke-width="1.3"/>
+                    <circle cx="104" cy="33" r="6" fill="#111827"/>
+                    <line x1="100" y1="31" x2="108" y2="35" stroke="#9ca3af" stroke-width="1.3"/>
+                    <circle cx="137" cy="33" r="6" fill="#111827"/>
+                    <line x1="133" y1="31" x2="141" y2="35" stroke="#9ca3af" stroke-width="1.3"/>
+
+                    <text x="30" y="64" fill="#f8fafc" font-size="11" font-family="JetBrains Mono" font-weight="bold">КМИ</text>
+                    <text x="30" y="77" fill="#f8fafc" font-size="11" font-family="JetBrains Mono" font-weight="bold">10910</text>
+                    <text x="134" y="68" fill="#f8fafc" font-size="10.5" font-family="JetBrains Mono" font-weight="bold">10</text>
+
+                    <g class="contactor-drive-zone switch-interactive" transform="translate(0, ${yellowShift})">
+                        <title>Нажмите, чтобы привести в движение подвижный блок контактора (замыкает главные контакты)</title>
+                        <rect x="26" y="82" width="122" height="28" rx="4" fill="transparent" stroke="${isManualPressed ? '#38bdf8' : 'transparent'}" stroke-width="1.5"/>
+                        <rect x="28" y="84" width="24" height="24" rx="2" fill="#facc15" stroke="${isManualPressed ? '#38bdf8' : '#ca8a04'}" stroke-width="1.4"/>
+                        <rect x="61" y="84" width="24" height="24" rx="2" fill="#facc15" stroke="${isManualPressed ? '#38bdf8' : '#ca8a04'}" stroke-width="1.4"/>
+                        <rect x="94" y="84" width="24" height="24" rx="2" fill="#facc15" stroke="${isManualPressed ? '#38bdf8' : '#ca8a04'}" stroke-width="1.4"/>
+                        <rect x="122" y="84" width="24" height="24" rx="2" fill="#facc15" stroke="${isManualPressed ? '#38bdf8' : '#ca8a04'}" stroke-width="1.4"/>
+                    </g>
+
+                    <rect x="76" y="114" width="52" height="16" rx="2" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+
+                    <rect x="24" y="134" width="132" height="36" rx="3" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+                    <circle cx="38" cy="145" r="6" fill="#111827"/>
+                    <line x1="34" y1="143" x2="42" y2="147" stroke="#9ca3af" stroke-width="1.3"/>
+                    <circle cx="71" cy="145" r="6" fill="#111827"/>
+                    <line x1="67" y1="143" x2="75" y2="147" stroke="#9ca3af" stroke-width="1.3"/>
+                    <circle cx="104" cy="145" r="6" fill="#111827"/>
+                    <line x1="100" y1="143" x2="108" y2="147" stroke="#9ca3af" stroke-width="1.3"/>
+                    <circle cx="137" cy="145" r="6" fill="#111827"/>
+                    <line x1="133" y1="143" x2="141" y2="147" stroke="#9ca3af" stroke-width="1.3"/>
+
+                    <text x="38" y="165" text-anchor="middle" fill="#0f172a" font-size="8" font-family="JetBrains Mono" font-weight="bold">2 <tspan font-size="6">T1</tspan></text>
+                    <text x="71" y="165" text-anchor="middle" fill="#0f172a" font-size="8" font-family="JetBrains Mono" font-weight="bold">4 <tspan font-size="6">T2</tspan></text>
+                    <text x="104" y="165" text-anchor="middle" fill="#0f172a" font-size="8" font-family="JetBrains Mono" font-weight="bold">6 <tspan font-size="6">T3</tspan></text>
+                    <text x="137" y="165" text-anchor="middle" fill="#0f172a" font-size="8" font-family="JetBrains Mono" font-weight="bold">14 <tspan font-size="6">NO</tspan></text>
+
+                    <text x="88" y="192" text-anchor="middle" fill="${isEngaged ? '#34d399' : '#94a3b8'}" font-size="9" font-family="JetBrains Mono" font-weight="bold">
+                        ${statusLabel}
+                    </text>
+
+                    <text x="84" y="-34" text-anchor="middle" fill="#cbd5e1" font-size="12" font-weight="600">${comp.label}</text>
+                `;
+
+                g.querySelector(".contactor-drive-zone").addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    if (this.callbacks.onContactorManualToggle) this.callbacks.onContactorManualToggle(comp.id);
+                });
+
+                this.attachDragBehavior(g, comp);
+                this.layerComponents.appendChild(g);
+            }
+
+            drawLamp(comp, isLit) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${comp.x}, ${comp.y})`);
+
+                const glowMarkup = isLit
+                    ? `<circle cx="75" cy="65" r="105" fill="url(#bulbGlowGrad)" class="bulb-lit"/>`
+                    : ``;
+
+                g.innerHTML = `
+                    ${glowMarkup}
+                    <g filter="url(#compShadow)">
+                        <path d="M 42 105 C 20 80, 25 20, 75 20 C 125 20, 130 80, 108 105 Z"
+                              fill="${isLit ? '#fef08a' : 'rgba(148, 163, 184, 0.14)'}"
+                              stroke="${isLit ? '#facc15' : '#64748b'}" stroke-width="2.5"/>
+                        <path d="M 63 105 L 63 72 L 69 65 L 75 72 L 81 65 L 87 72 L 87 105"
+                              fill="none" stroke="${isLit ? '#ea580c' : '#94a3b8'}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        <rect x="47" y="105" width="56" height="26" rx="4" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+                        <line x1="47" y1="113" x2="103" y2="113" stroke="#475569" stroke-width="2"/>
+                        <line x1="47" y1="122" x2="103" y2="122" stroke="#475569" stroke-width="2"/>
+                        <rect x="0" y="110" width="52" height="100" rx="12" fill="#1e293b" stroke="#334155" stroke-width="2.5"/>
+                        <rect x="35" y="131" width="80" height="72" rx="12" fill="#1e293b" stroke="#334155" stroke-width="2.5"/>
+                        <text x="18" y="134" fill="#94a3b8" font-size="11" font-family="JetBrains Mono">1</text>
+                        <text x="18" y="194" fill="#94a3b8" font-size="11" font-family="JetBrains Mono">2</text>
+                        <text x="75" y="172" text-anchor="middle" fill="#64748b" font-size="11" font-family="JetBrains Mono">E27 • 60W</text>
+                    </g>
+                    <text x="65" y="232" text-anchor="middle" fill="#cbd5e1" font-size="13" font-weight="600">${comp.label}</text>
+                `;
+                this.attachDragBehavior(g, comp);
+                this.layerComponents.appendChild(g);
+            }
+
+            drawMotor(comp, isRunning) {
+                const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                g.setAttribute("transform", `translate(${comp.x}, ${comp.y})`);
+                g.setAttribute("filter", "url(#compShadow)");
+
+                const ringColor = isRunning ? "#10b981" : "#475569";
+                const animClass = isRunning ? "animate-spin" : "";
+                const isThreePhaseMotor = comp.terminals.length >= 3;
+
+                const labelsMarkup = isThreePhaseMotor
+                    ? `
+                        <text x="48" y="26" text-anchor="middle" fill="#fbbf24" font-size="9.5" font-family="JetBrains Mono" font-weight="bold">U1</text>
+                        <text x="84" y="26" text-anchor="middle" fill="#facc15" font-size="9.5" font-family="JetBrains Mono" font-weight="bold">V1</text>
+                        <text x="120" y="26" text-anchor="middle" fill="#f87171" font-size="9.5" font-family="JetBrains Mono" font-weight="bold">W1</text>
+                    `
+                    : `
+                        <text x="24" y="69" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">M1</text>
+                        <text x="24" y="129" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">M2</text>
+                    `;
+
+                g.innerHTML = `
+                    <rect x="18" y="12" width="126" height="156" rx="22" fill="#1e293b" stroke="${ringColor}" stroke-width="2.5"/>
+                    <rect x="32" y="-8" width="104" height="22" rx="5" fill="#334155" stroke="#64748b" stroke-width="1.4"/>
+
+                    <g style="transform-origin: 84px 94px;" class="${animClass}">
+                        <circle cx="84" cy="94" r="40" fill="#0f172a" stroke="${isRunning ? '#34d399' : '#64748b'}" stroke-width="2.5" stroke-dasharray="10 6"/>
+                        <circle cx="84" cy="94" r="14" fill="${isRunning ? '#10b981' : '#334155'}"/>
+                    </g>
+                    <text x="84" y="99" text-anchor="middle" fill="#ffffff" font-size="14" font-family="JetBrains Mono" font-weight="bold">3~</text>
+                    <text x="84" y="154" text-anchor="middle" fill="${isRunning ? '#34d399' : '#94a3b8'}" font-size="10" font-family="JetBrains Mono" font-weight="bold">
+                        ${isRunning ? 'ВРАЩЕНИЕ' : 'ОСТАНОВ'}
+                    </text>
+
+                    ${labelsMarkup}
+                    <text x="81" y="188" text-anchor="middle" fill="#cbd5e1" font-size="12.5" font-weight="600">${comp.label}</text>
+                `;
+                this.attachDragBehavior(g, comp);
+                this.layerComponents.appendChild(g);
+            }
+
+            drawShortCircuitEffects(components = []) {
+                const has3P = components.some(c => c.type === "mains_3phase");
+                const pL = this.terminalPositions.get(has3P ? "in_L1" : "plug_L");
+                const pN = this.terminalPositions.get(has3P ? "in_N" : "plug_N");
+                if (!pL || !pN) return;
+
+                const sparkPoints = [
+                    { x: pL.x + 15, y: pL.y },
+                    { x: pN.x + 15, y: pN.y },
+                    { x: (pL.x + pN.x) / 2 + 45, y: (pL.y + pN.y) / 2 }
+                ];
+
+                sparkPoints.forEach((pt, idx) => {
+                    const spark = document.createElementNS("http://www.w3.org/2000/svg", "g");
+                    spark.setAttribute("transform", `translate(${pt.x}, ${pt.y})`);
+                    spark.innerHTML = `
+                        <polygon class="spark-anim" style="animation-delay: ${idx * 0.15}s"
+                            points="0,-16 4,-4 16,0 4,4 0,16 -4,4 -16,0 -4,-4"
+                            fill="#fef08a" stroke="#ef4444" stroke-width="1.5"/>
+                    `;
+                    this.layerEffects.appendChild(spark);
+                });
+            }
+        }
+
+        /**
+         * ============================================================================
+         * МОДУЛЬ 4: МЕНЕДЖЕР УРОВНЕЙ, НАВИГАЦИИ И СОСТОЯНИЯ ИГРЫ (GameController)
+         * ============================================================================
+         */
+        class GameController {
+            constructor() {
+                this.sound = new SoundEffects();
+                this.engine = new CircuitEngine();
+                this.currentView = "home";
+                this.currentLevelIndex = 0;
+                this.completedLevels = this.loadCompletedLevels();
+                this.isPowerOn = false;
+                this.selectedWireColor = "auto";
+                this.celebratedCurrentRun = false;
+
+                this.switchProgress = {
+                    testedOn: false,
+                    testedOff: false
+                };
+
+                this.travelerProgress = {
+                    testedOn: false,
+                    testedOff: false,
+                    toggledTrav1: false,
+                    toggledTrav2: false
+                };
+
+                this.renderer = new BoardRenderer(document.getElementById("circuit-board"), {
+                    onTerminalSelect: (term) => {
+                        this.sound.playClick(700, 0.035);
+                        this.setFeedback(
+                            "info",
+                            "Выбрана клемма: " + (term.subLabel || term.label),
+                            "Теперь нажмите на любую другую клемму, чтобы соединить их проводом (или Esc для отмены)."
+                        );
+                    },
+                    onCancelSelection: () => {
+                        this.sound.playClick(420, 0.03);
+                        this.updateSimulation();
+                    },
+                    onConnectTerminals: (fromId, toId) => this.handleConnect(fromId, toId),
+                    onWireClick: (wireId) => this.handleRemoveWire(wireId),
+                    onSwitchToggle: (compId) => this.handleSwitchToggle(compId),
+                    onTravelerToggle: (compId) => this.handleTravelerToggle(compId),
+                    onMcbToggle: (compId) => this.handleMcbToggle(compId),
+                    onPushbuttonAction: (compId, btnType) => this.handlePushbuttonAction(compId, btnType),
+                    onContactorManualToggle: (compId) => this.handleContactorManualToggle(compId),
+                    onComponentMove: () => this.updateSimulation()
+                });
+
+                this.bindUiEvents();
+                this.showHomeScreen();
+            }
+
+            loadCompletedLevels() {
+                try {
+                    const raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return new Set();
+                    const parsed = JSON.parse(raw);
+                    return new Set(Array.isArray(parsed) ? parsed : []);
+                } catch (e) {
+                    return new Set();
+                }
+            }
+
+            saveProgress() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify([...this.completedLevels]));
+                } catch (e) {}
+            }
+
+            resetRunStates() {
+                this.celebratedCurrentRun = false;
+                this.switchProgress = { testedOn: false, testedOff: false };
+                this.travelerProgress = { testedOn: false, testedOff: false, toggledTrav1: false, toggledTrav2: false };
+            }
+
+            bindUiEvents() {
+                document.getElementById("btn-logo-home").addEventListener("click", () => {
+                    this.sound.playClick(540, 0.04);
+                    this.showHomeScreen();
+                });
+
+                document.getElementById("btn-back-menu").addEventListener("click", () => {
+                    this.sound.playClick(540, 0.04);
+                    this.showHomeScreen();
+                });
+
+                document.getElementById("btn-complete-to-menu").addEventListener("click", () => {
+                    this.sound.playClick(540, 0.04);
+                    this.showHomeScreen();
+                });
+
+                const scrollArea = document.getElementById("workbench-scroll-area");
+                document.getElementById("btn-scroll-down").addEventListener("click", () => {
+                    this.sound.playClick(520, 0.03);
+                    scrollArea.scrollBy({ top: 260, behavior: "smooth" });
+                });
+                document.getElementById("btn-scroll-top").addEventListener("click", () => {
+                    this.sound.playClick(520, 0.03);
+                    scrollArea.scrollTo({ top: 0, behavior: "smooth" });
+                });
+
+                document.getElementById("btn-sound").addEventListener("click", () => {
+                    const isOn = this.sound.toggle();
+                    document.getElementById("sound-icon").textContent = isOn ? "🔊" : "🔇";
+                    document.getElementById("sound-label").textContent = isOn ? "Звук вкл" : "Звук выкл";
+                    if (isOn) this.sound.playClick(660, 0.04);
+                });
+
+                document.getElementById("btn-reset-progress").addEventListener("click", () => {
+                    this.completedLevels.clear();
+                    this.resetRunStates();
+                    this.saveProgress();
+                    this.sound.playClick(380, 0.06);
+                    this.renderHomeScreen();
+                });
+
+                document.getElementById("btn-power").addEventListener("click", () => {
+                    this.isPowerOn = !this.isPowerOn;
+                    if (!this.isPowerOn) {
+                        this.switchProgress = { testedOn: false, testedOff: false };
+                        this.travelerProgress = { testedOn: false, testedOff: false, toggledTrav1: false, toggledTrav2: false };
+                    }
+                    const evalCheck = this.engine.evaluate(this.isPowerOn);
+                    if (this.isPowerOn && evalCheck.shortCircuit) {
+                        this.sound.playShortCircuit();
+                    } else {
+                        this.sound.playSwitch();
+                    }
+                    this.updateSimulation();
+                });
+
+                document.getElementById("btn-hint").addEventListener("click", () => {
+                    const level = LEVEL_DEFINITIONS[this.currentLevelIndex];
+                    document.getElementById("hint-text").textContent = level.hint || "";
+                    document.getElementById("hint-banner").classList.remove("hidden");
+                    this.sound.playClick(620, 0.035);
+                });
+
+                document.getElementById("btn-close-hint").addEventListener("click", () => {
+                    document.getElementById("hint-banner").classList.add("hidden");
+                    this.sound.playClick(420, 0.03);
+                });
+
+                document.getElementById("btn-reset").addEventListener("click", () => {
+                    this.sound.playClick(380, 0.05);
+                    this.loadLevel(this.currentLevelIndex);
+                });
+
+                document.getElementById("btn-next-level").addEventListener("click", () => {
+                    const nextIdx = this.currentLevelIndex + 1;
+                    if (LEVEL_DEFINITIONS[nextIdx] && !LEVEL_DEFINITIONS[nextIdx].locked) {
+                        this.sound.playClick(640, 0.045);
+                        this.loadLevel(nextIdx);
+                    }
+                });
+
+                document.addEventListener("keydown", (e) => {
+                    if (e.key === "Escape" && this.currentView === "workbench") {
+                        const hintBanner = document.getElementById("hint-banner");
+                        if (hintBanner && !hintBanner.classList.contains("hidden")) {
+                            hintBanner.classList.add("hidden");
+                            this.sound.playClick(420, 0.03);
+                        }
+                        if (this.renderer.selectedTerminal) {
+                            this.renderer.clearSelection();
+                            this.sound.playClick(420, 0.03);
+                            this.updateSimulation();
+                        }
+                    }
+                });
+
+                document.querySelectorAll(".wire-color-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        this.sound.playClick(600, 0.03);
+                        document.querySelectorAll(".wire-color-btn").forEach(b => {
+                            b.classList.remove("border-sky-500", "bg-sky-500/15", "text-sky-300");
+                            b.classList.add("border-slate-700", "bg-slate-950");
+                        });
+                        btn.classList.remove("border-slate-700", "bg-slate-950");
+                        btn.classList.add("border-sky-500", "bg-sky-500/15", "text-sky-300");
+                        this.selectedWireColor = btn.dataset.wireColor;
+                    });
+                });
+            }
+
+            showHomeScreen() {
+                this.currentView = "home";
+                this.isPowerOn = false;
+
+                document.getElementById("screen-home").classList.remove("hidden");
+                document.getElementById("screen-workbench").classList.add("hidden");
+                document.getElementById("workbench-nav-group").classList.add("hidden");
+                document.getElementById("workbench-actions").classList.add("hidden");
+
+                this.renderHomeScreen();
+            }
+
+            startLevel(index) {
+                const lvl = LEVEL_DEFINITIONS[index];
+                if (!lvl || lvl.locked) return;
+
+                this.currentView = "workbench";
+                document.getElementById("screen-home").classList.add("hidden");
+                document.getElementById("screen-workbench").classList.remove("hidden");
+                document.getElementById("workbench-nav-group").classList.remove("hidden");
+                document.getElementById("workbench-actions").classList.remove("hidden");
+
+                this.loadLevel(index);
+            }
+
+            renderHomeScreen() {
+                const availableLevels = LEVEL_DEFINITIONS.filter(l => !l.locked);
+                const completedCount = availableLevels.filter(l => this.completedLevels.has(l.id)).length;
+                const totalCount = availableLevels.length;
+                const pct = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+
+                document.getElementById("home-progress-text").textContent = `Пройдено уроков: ${completedCount} из ${totalCount}`;
+                document.getElementById("home-progress-bar").style.width = `${pct}%`;
+                document.getElementById("home-progress-hint").textContent =
+                    completedCount === totalCount
+                        ? "Все доступные уроки пройдены! Отличная работа!"
+                        : completedCount > 0
+                            ? "Продолжайте обучение со следующего модуля"
+                            : "Выберите первый урок, чтобы начать практику";
+
+                const grid = document.getElementById("lessons-grid");
+                grid.innerHTML = "";
+
+                LEVEL_DEFINITIONS.forEach((lvl, idx) => {
+                    const isDone = this.completedLevels.has(lvl.id);
+                    const isLocked = !!lvl.locked;
+
+                    const diffBadgeClasses = {
+                        emerald: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
+                        amber: "bg-amber-500/10 text-amber-400 border-amber-500/20",
+                        sky: "bg-sky-500/10 text-sky-400 border-sky-500/20"
+                    }[lvl.difficultyColor || "sky"];
+
+                    const statusBadge = isLocked
+                        ? `<span class="text-xs font-mono-tech px-2.5 py-1 rounded-full bg-slate-800 text-slate-400 border border-slate-700">🔒 Скоро</span>`
+                        : isDone
+                            ? `<span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">Пройдено ✓</span>`
+                            : `<span class="text-xs font-medium px-2.5 py-1 rounded-full bg-sky-500/15 text-sky-300 border border-sky-500/30">Доступно</span>`;
+
+                    const tagsHtml = (lvl.tags || []).map(tag =>
+                        `<span class="text-[11px] font-mono-tech px-2 py-0.5 rounded-md bg-slate-950 text-slate-300 border border-slate-800">${tag}</span>`
+                    ).join("");
+
+                    const card = document.createElement("div");
+                    card.className = `rounded-2xl p-6 border flex flex-col justify-between transition-all duration-200 ${
+                        isLocked
+                            ? "bg-slate-900/50 border-slate-800/80 opacity-75"
+                            : isDone
+                                ? "bg-slate-900 border-emerald-500/35 hover:border-emerald-400/60 shadow-lg"
+                                : "bg-slate-900 border-slate-800 hover:border-amber-500/50 shadow-lg hover:-translate-y-0.5"
+                    }`;
+
+                    card.innerHTML = `
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-3">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-xs font-mono-tech font-bold uppercase px-2.5 py-1 rounded-md bg-slate-800 text-slate-200">${lvl.moduleTag}</span>
+                                    <span class="text-xs font-medium px-2.5 py-1 rounded-md border ${diffBadgeClasses}">${lvl.difficulty}</span>
+                                </div>
+                                ${statusBadge}
+                            </div>
+
+                            <h4 class="text-lg font-bold text-white mb-2 leading-snug">${lvl.title}</h4>
+                            <p class="text-sm text-slate-300 leading-relaxed mb-4">${lvl.cardSummary}</p>
+
+                            <div class="mb-5">
+                                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold mb-1.5">Компоненты стенда:</div>
+                                <div class="flex flex-wrap gap-1.5">${tagsHtml}</div>
+                            </div>
+                        </div>
+
+                        <div>
+                            ${
+                                isLocked
+                                    ? `<button disabled class="w-full py-3 px-4 rounded-xl bg-slate-800/60 text-slate-500 font-semibold text-sm cursor-not-allowed border border-slate-800">
+                                           Модуль в разработке
+                                       </button>`
+                                    : `<button data-start-idx="${idx}" class="start-lesson-btn w-full py-3 px-4 rounded-xl font-bold text-sm transition flex items-center justify-center gap-2 ${
+                                           isDone
+                                               ? "bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-emerald-500/30"
+                                               : "bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-lg shadow-amber-500/15"
+                                       }">
+                                           <span>${isDone ? "Повторить урок" : "Начать урок"}</span>
+                                           <span>→</span>
+                                       </button>`
+                            }
+                        </div>
+                    `;
+
+                    grid.appendChild(card);
+                });
+
+                grid.querySelectorAll(".start-lesson-btn").forEach(btn => {
+                    btn.addEventListener("click", () => {
+                        const idx = Number(btn.dataset.startIdx);
+                        this.sound.playClick(640, 0.045);
+                        this.startLevel(idx);
+                    });
+                });
+            }
+
+            renderLevelTabs() {
+                const nav = document.getElementById("level-tabs");
+                nav.innerHTML = "";
+
+                LEVEL_DEFINITIONS.forEach((lvl, idx) => {
+                    if (lvl.locked) return;
+                    const btn = document.createElement("button");
+                    const isActive = idx === this.currentLevelIndex;
+                    const isDone = this.completedLevels.has(lvl.id);
+
+                    let classes = "px-3 py-1 rounded-lg text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap ";
+                    if (isActive) {
+                        classes += "bg-slate-800 text-white shadow-sm border border-slate-700";
+                    } else {
+                        classes += "text-slate-400 hover:text-slate-200 hover:bg-slate-900";
+                    }
+
+                    btn.className = classes;
+                    btn.innerHTML = `
+                        ${isDone ? '<span class="text-emerald-400">✓</span>' : ''}
+                        <span>${lvl.shortTitle}</span>
+                    `;
+
+                    btn.addEventListener("click", () => {
+                        this.sound.playClick(580, 0.035);
+                        this.loadLevel(idx);
+                    });
+                    nav.appendChild(btn);
+                });
+            }
+
+            loadLevel(index) {
+                this.currentLevelIndex = index;
+                const level = LEVEL_DEFINITIONS[index];
+
+                this.isPowerOn = false;
+                this.resetRunStates();
+                this.renderer.clearSelection();
+                document.getElementById("hint-banner").classList.add("hidden");
+                document.getElementById("level-complete-actions").classList.add("hidden");
+                const scrollArea = document.getElementById("workbench-scroll-area");
+                if (scrollArea) scrollArea.scrollTop = 0;
+
+                document.getElementById("level-badge").textContent = level.badge;
+                document.getElementById("level-title").textContent = level.title;
+                document.getElementById("level-desc").textContent = level.description;
+
+                const is3P = !!level.isThreePhase;
+                document.getElementById("power-panel-title").textContent = is3P ? "Питание сети 380В / 220В" : "Питание сети 220В";
+                document.getElementById("power-panel-subtitle").textContent = is3P
+                    ? "Подайте 3-фазный ввод и включите автоматы 3P и 1P"
+                    : "Подайте напряжение после сборки";
+
+                this.engine.loadComponents(level.components);
+                this.renderLevelTabs();
+                this.setFeedback(
+                    "info",
+                    "Монтажный стол готов",
+                    "Соедините клеммы компонентов проводами, затем подайте напряжение на стенд."
+                );
+                this.updateSimulation();
+            }
+
+            handleConnect(fromId, toId) {
+                const wire = this.engine.addWire(fromId, toId, this.selectedWireColor);
+                if (!wire) {
+                    this.setFeedback("warn", "Соединение уже существует", "Между этими двумя клеммами уже проложен провод.");
+                    return;
+                }
+                this.sound.playClick(820, 0.04);
+                this.resetRunStates();
+                this.updateSimulation();
+            }
+
+            handleRemoveWire(wireId) {
+                this.engine.removeWire(wireId);
+                this.sound.playClick(340, 0.045);
+                this.resetRunStates();
+
+                const evalNow = this.engine.evaluate(this.isPowerOn);
+                if (!evalNow.shortCircuit) {
+                    this.setFeedback("info", "Провод удалён", "Вы сняли провод с клемм. Продолжайте сборку схемы.");
+                }
+                this.updateSimulation();
+            }
+
+            handleSwitchToggle(compId) {
+                const sw = this.engine.components.find(c => c.id === compId);
+                if (!sw) return;
+                sw.state = !sw.state;
+                this.sound.playSwitch();
+                const evalAfter = this.engine.evaluate(this.isPowerOn);
+                if (this.isPowerOn && evalAfter.shortCircuit) {
+                    this.sound.playShortCircuit();
+                }
+                this.updateSimulation();
+            }
+
+            handleTravelerToggle(compId) {
+                const tr = this.engine.components.find(c => c.id === compId);
+                if (!tr) return;
+                tr.position = tr.position === 0 ? 1 : 0;
+                if (this.isPowerOn) {
+                    if (compId === "trav_1") this.travelerProgress.toggledTrav1 = true;
+                    if (compId === "trav_2") this.travelerProgress.toggledTrav2 = true;
+                }
+                this.sound.playSwitch();
+                const evalAfter = this.engine.evaluate(this.isPowerOn);
+                if (this.isPowerOn && evalAfter.shortCircuit) {
+                    this.sound.playShortCircuit();
+                }
+                this.updateSimulation();
+            }
+
+            handleMcbToggle(compId) {
+                const mcb = this.engine.components.find(c => c.id === compId);
+                if (!mcb) return;
+                mcb.closed = !mcb.closed;
+                this.sound.playSwitch();
+                const evalAfter = this.engine.evaluate(this.isPowerOn);
+                if (this.isPowerOn && evalAfter.shortCircuit) {
+                    this.sound.playShortCircuit();
+                }
+                this.updateSimulation();
+            }
+
+            handlePushbuttonAction(compId, btnType) {
+                const comp = this.engine.components.find(c => c.id === compId);
+                if (!comp) return;
+
+                if (btnType === "start") {
+                    comp.startPressed = !comp.startPressed;
+                    if (comp.startPressed) comp.stopOpened = false;
+                } else if (btnType === "stop") {
+                    comp.startPressed = false;
+                    comp.stopOpened = !comp.stopOpened;
+                    if (comp.stopOpened) {
+                        setTimeout(() => {
+                            comp.stopOpened = false;
+                            this.updateSimulation();
+                        }, 450);
+                    }
+                }
+
+                this.sound.playSwitch();
+                const evalAfter = this.engine.evaluate(this.isPowerOn);
+                if (this.isPowerOn && evalAfter.shortCircuit) {
+                    this.sound.playShortCircuit();
+                }
+                this.updateSimulation();
+            }
+
+            handleContactorManualToggle(compId) {
+                const comp = this.engine.components.find(c => c.id === compId);
+                if (!comp) return;
+                comp.manualPressed = !comp.manualPressed;
+                this.sound.playSwitch();
+                const evalAfter = this.engine.evaluate(this.isPowerOn);
+                if (this.isPowerOn && evalAfter.shortCircuit) {
+                    this.sound.playShortCircuit();
+                }
+                this.updateSimulation();
+            }
+
+            updateSimulation() {
+                const level = LEVEL_DEFINITIONS[this.currentLevelIndex];
+                const evalResult = this.engine.evaluate(this.isPowerOn);
+
+                if (this.isPowerOn && !evalResult.shortCircuit) {
+                    if (evalResult.lampLit) {
+                        this.switchProgress.testedOn = true;
+                        this.travelerProgress.testedOn = true;
+                    } else if (evalResult.phaseBreaksSwitch || evalResult.travelersConnected) {
+                        this.switchProgress.testedOff = true;
+                        this.travelerProgress.testedOff = true;
+                    }
+                }
+
+                const counterBadge = document.getElementById("wire-counter-badge");
+                if (counterBadge) {
+                    counterBadge.textContent = `Проводов: ${this.engine.wires.length}`;
+                }
+
+                this.updatePowerUi(level, evalResult);
+
+                this.renderer.render(this.engine.components, this.engine.wires, {
+                    isPowerOn: this.isPowerOn,
+                    evalResult
+                });
+
+                this.evaluateLevelCompletion(level, evalResult);
+            }
+
+            updatePowerUi(level, evalResult) {
+                const btn = document.getElementById("btn-power");
+                const label = document.getElementById("btn-power-label");
+                const dot = document.getElementById("power-dot");
+                const text = document.getElementById("power-text");
+                const is3P = !!(level && level.isThreePhase);
+
+                if (this.isPowerOn) {
+                    btn.className = "w-full py-3.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg bg-rose-600 hover:bg-rose-500 text-white active:scale-[0.99]";
+                    label.textContent = is3P ? "Отключить ввод 380В" : "Выдернуть вилку из розетки";
+
+                    if (evalResult.shortCircuit) {
+                        dot.className = "w-2.5 h-2.5 rounded-full bg-red-500 animate-ping";
+                        text.className = "text-xs font-mono-tech text-red-400 font-bold";
+                        text.textContent = "АВАРИЯ (КЗ!)";
+                    } else {
+                        dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]";
+                        text.className = "text-xs font-mono-tech text-emerald-400 font-bold";
+                        text.textContent = is3P ? "380В ПОДАНО" : "220В ПОДАНО";
+                    }
+                } else {
+                    btn.className = "w-full py-3.5 px-4 rounded-xl font-bold text-sm transition-all flex items-center justify-center gap-2 shadow-lg bg-emerald-600 hover:bg-emerald-500 text-white active:scale-[0.99]";
+                    label.textContent = is3P ? "Подать ввод 380В" : "Включить вилку в розетку";
+                    dot.className = "w-2.5 h-2.5 rounded-full bg-slate-600";
+                    text.className = "text-xs font-mono-tech text-slate-400";
+                    text.textContent = "ОТКЛЮЧЕНО";
+                }
+            }
+
+            evaluateLevelCompletion(level, evalResult) {
+                let completedObjectives = {};
+                let isLevelComplete = false;
+
+                if (this.isPowerOn && evalResult.shortCircuit) {
+                    this.setFeedback(
+                        "error",
+                        "⚡ Короткое замыкание!",
+                        "Фаза и Ноль соединены напрямую без нагрузки! В реальной сети это мгновенно выбьет автомат защиты. Отключите питание и удалите лишний провод."
+                    );
+                }
+
+                if (level.id === 1) {
+                    completedObjectives["no_short"] = !evalResult.shortCircuit && this.engine.wires.length > 0;
+                    completedObjectives["circuit_closed"] = !evalResult.shortCircuit && (evalResult.lampLit || this.engine.evaluate(true).lampLit);
+                    completedObjectives["bulb_lit"] = this.isPowerOn && evalResult.lampLit;
+
+                    if (completedObjectives["bulb_lit"]) {
+                        isLevelComplete = true;
+                        this.setFeedback(
+                            "success",
+                            "Отлично! Цепь замкнута, лампа горит!",
+                            "Электрический ток свободно проходит от фазного контакта (L) через спираль лампы к нулевому контакту (N). Вы освоили базовую замкнутую цепь!"
+                        );
+                    } else if (!this.isPowerOn && completedObjectives["circuit_closed"]) {
+                        this.setFeedback(
+                            "info",
+                            "Схема собрана верно!",
+                            "Провода подключены правильно и без короткого замыкания. Нажмите «Включить вилку в розетку», чтобы проверить работу."
+                        );
+                    } else if (this.isPowerOn && !evalResult.shortCircuit && !evalResult.lampLit) {
+                        this.setFeedback(
+                            "warn",
+                            "Цепь разомкнута — лампа не горит",
+                            "Напряжение 220В подано, но ток не может пройти через лампу. Проверьте, подключены ли оба контакта вилки (L и N) к двум клеммам патрона."
+                        );
+                    }
+                }
+
+                if (level.id === 2) {
+                    completedObjectives["no_short"] = !evalResult.shortCircuit && !evalResult.switchShunted;
+                    completedObjectives["phase_switched"] = !evalResult.shortCircuit && evalResult.phaseBreaksSwitch;
+                    completedObjectives["switch_tested"] = completedObjectives["phase_switched"] && this.switchProgress.testedOn && this.switchProgress.testedOff;
+
+                    if (evalResult.switchShunted && this.engine.wires.length > 0) {
+                        this.setFeedback(
+                            "error",
+                            "Выключатель зашунтирован!",
+                            "Контакты выключателя замкнуты перемычкой напрямую — при размыкании клавиши цепь не разрывается и лампа не отключается!"
+                        );
+                    } else if (completedObjectives["switch_tested"]) {
+                        isLevelComplete = true;
+                        this.setFeedback(
+                            "success",
+                            "Превосходно! Выключатель в разрыве фазы работает!",
+                            "Вы проверили включение и выключение лампы под напряжением 220В. Разрыв фазного провода (L) делает обслуживание светильника безопасным."
+                        );
+                    } else if (!evalResult.shortCircuit && this.engine.wires.length > 0) {
+                        const neutralBreakAttempt = this.engine.findPath("plug_N", "sw_in", this.engine.buildAdjacencyGraph(false)) !== null;
+                        if (neutralBreakAttempt) {
+                            this.setFeedback(
+                                "warn",
+                                "Нарушение правил ПУЭ: разорван Ноль (N) вместо Фазы (L)",
+                                "Вы подключили выключатель в нулевой провод. При выключенном свете на патроне остаётся фазное напряжение 220В — переключите выключатель в цепь Фазы (L)."
+                            );
+                        } else if (this.isPowerOn && completedObjectives["phase_switched"]) {
+                            this.setFeedback(
+                                "info",
+                                "Напряжение 220В подано — проверьте работу клавиши",
+                                "Переключите выключатель между положениями ВКЛ и ВЫКЛ, чтобы убедиться, что лампа загорается и гаснет."
+                            );
+                        } else if (!this.isPowerOn && completedObjectives["phase_switched"]) {
+                            this.setFeedback(
+                                "info",
+                                "Схема с выключателем в разрыве фазы собрана!",
+                                "Нажмите «Включить вилку в розетку» и проверьте работу выключателя."
+                            );
+                        }
+                    }
+                }
+
+                if (level.id === 3) {
+                    completedObjectives["no_short"] = !evalResult.shortCircuit;
+                    completedObjectives["travelers_wired"] = !evalResult.shortCircuit && evalResult.travelersConnected;
+                    completedObjectives["both_switches_tested"] = completedObjectives["travelers_wired"] &&
+                        this.travelerProgress.testedOn &&
+                        this.travelerProgress.testedOff &&
+                        this.travelerProgress.toggledTrav1 &&
+                        this.travelerProgress.toggledTrav2;
+
+                    if (completedObjectives["both_switches_tested"]) {
+                        isLevelComplete = true;
+                        this.setFeedback(
+                            "success",
+                            "Отлично! Схема проходных выключателей работает из двух точек!",
+                            "Оба проходных выключателя управляют лампой независимо друг от друга без коротких замыканий."
+                        );
+                    } else if (!evalResult.shortCircuit && this.engine.wires.length > 0) {
+                        if (this.isPowerOn && completedObjectives["travelers_wired"]) {
+                            this.setFeedback(
+                                "info",
+                                "Проверьте оба проходных выключателя под напряжением 220В",
+                                "Убедитесь, что лампа умеет и включаться, и выключаться, а также переключите по очереди SW1 и SW2."
+                            );
+                        } else if (!this.isPowerOn && completedObjectives["travelers_wired"]) {
+                            this.setFeedback(
+                                "info",
+                                "Проходные выключатели подключены корректно!",
+                                "Подайте питание 220В и протестируйте управление светом с обоих выключателей."
+                            );
+                        }
+                    }
+                }
+
+                if (level.id === 4) {
+                    completedObjectives["mcb_on"] = !evalResult.shortCircuit && this.isPowerOn && evalResult.mcbClosed;
+                    completedObjectives["pb_wired"] = !evalResult.shortCircuit && evalResult.pushbuttonWired;
+                    completedObjectives["motor_running"] = this.isPowerOn && !evalResult.shortCircuit && evalResult.mcbClosed && evalResult.motorRunning;
+
+                    const pbComp = this.engine.components.find(c => c.type === "pushbutton_station");
+                    const mcb3p = this.engine.components.find(c => c.type === "mcb_3p");
+                    const mcb1p = this.engine.components.find(c => c.type === "mcb_1p");
+
+                    if (completedObjectives["motor_running"]) {
+                        isLevelComplete = true;
+                        this.setFeedback(
+                            "success",
+                            "Отлично! Вводные автоматы включены, пускатель сработал и двигатель работает!",
+                            "Трёхфазный ввод и автоматы 3P / 1P подали питание на схему, контакты СТОП (3–4) и ПУСК (1–2) запитали катушку контактора КМИ-10910, главные контакты замкнулись, и двигатель запустился."
+                        );
+                    } else if (!evalResult.shortCircuit) {
+                        if (this.isPowerOn && (!mcb3p?.closed || !mcb1p?.closed)) {
+                            this.setFeedback(
+                                "info",
+                                "Ввод 380В подан — включите вводные автоматы 3P и 1P",
+                                "Переведите в положение ON трёхполюсный вводной автомат (3P) и однофазный автомат (1P) цепи управления."
+                            );
+                        } else if (this.isPowerOn && evalResult.mcbClosed && evalResult.pushbuttonWired && pbComp && !pbComp.startPressed) {
+                            this.setFeedback(
+                                "info",
+                                "Автоматы 3P и 1P включены! Нажмите кнопку «ПУСК»",
+                                "Питание подано и цепь управления собрана. Нажмите зелёную кнопку «ПУСК (1–2)» на кнопочном посте (или нажмите на жёлтый блок контактора для проверки привода), чтобы запустить двигатель."
+                            );
+                        } else if (!this.isPowerOn && evalResult.pushbuttonWired) {
+                            this.setFeedback(
+                                "info",
+                                "Схема с вводом 380В, автоматами 3P/1P и контактором КМИ-10910 собрана!",
+                                "Нажмите «Подать ввод 380В», включите автоматы 3P и 1P и нажмите «ПУСК»."
+                            );
+                        } else if (this.isPowerOn && evalResult.mcbClosed && this.engine.wires.length > 0 && !evalResult.pushbuttonWired) {
+                            this.setFeedback(
+                                "warn",
+                                "Цепь управления или силовая цепь собраны не полностью",
+                                "Проверьте цепь катушки (A1 через контакты СТОП 3–4 и ПУСК 1–2 и автомат 1P к фазе, A2 к N) и силовое подключение фаз к контактору и верхним клеммам U1, V1, W1 двигателя."
+                            );
+                        }
+                    }
+                }
+
+                this.renderObjectivesList(level.objectives, completedObjectives);
+
+                const statusPill = document.getElementById("level-status-pill");
+                const completeActions = document.getElementById("level-complete-actions");
+                const nextBtn = document.getElementById("btn-next-level");
+
+                if (isLevelComplete) {
+                    if (!this.celebratedCurrentRun) {
+                        this.celebratedCurrentRun = true;
+                        this.sound.playSuccess();
+                    }
+                    const wasAlreadyDone = this.completedLevels.has(level.id);
+                    this.completedLevels.add(level.id);
+                    if (!wasAlreadyDone) {
+                        this.saveProgress();
+                    }
+                    this.renderLevelTabs();
+
+                    statusPill.className = "text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30";
+                    statusPill.textContent = "Пройдено ✓";
+
+                    completeActions.classList.remove("hidden");
+                    const hasNextUnlocked = LEVEL_DEFINITIONS[this.currentLevelIndex + 1] && !LEVEL_DEFINITIONS[this.currentLevelIndex + 1].locked;
+                    if (hasNextUnlocked) {
+                        nextBtn.classList.remove("hidden");
+                    } else {
+                        nextBtn.classList.add("hidden");
+                    }
+                } else {
+                    completeActions.classList.add("hidden");
+                    statusPill.className = "text-xs font-medium px-2.5 py-1 rounded-full bg-slate-800 text-slate-400";
+                    statusPill.textContent = this.completedLevels.has(level.id) ? "Пройдено ✓" : "В процессе";
+                }
+            }
+
+            renderObjectivesList(objectives, statusMap) {
+                const list = document.getElementById("level-objectives");
+                list.innerHTML = "";
+
+                objectives.forEach(obj => {
+                    const done = !!statusMap[obj.id];
+                    const li = document.createElement("li");
+                    li.className = `flex items-start gap-2 ${done ? "text-emerald-300" : "text-slate-400"}`;
+                    li.innerHTML = `
+                        <span class="mt-0.5 flex-shrink-0 w-4 h-4 rounded-full flex items-center justify-center text-[10px] font-bold ${
+                            done ? "bg-emerald-500 text-slate-950" : "border border-slate-600 text-transparent"
+                        }">✓</span>
+                        <span class="leading-snug">${obj.text}</span>
+                    `;
+                    list.appendChild(li);
+                });
+            }
+
+            setFeedback(type, title, message) {
+                const card = document.getElementById("feedback-card");
+                const icon = document.getElementById("feedback-icon");
+                const titleEl = document.getElementById("feedback-title");
+                const msgEl = document.getElementById("feedback-message");
+
+                titleEl.textContent = title;
+                msgEl.textContent = message;
+
+                card.className = "rounded-2xl p-5 shadow-lg transition-colors duration-300 flex-1 flex flex-col justify-between border ";
+
+                if (type === "error") {
+                    card.className += "bg-red-950/40 border-red-500/50";
+                    icon.className = "w-6 h-6 rounded-lg bg-red-500/20 flex items-center justify-center text-red-400";
+                    titleEl.className = "font-bold text-sm text-red-300";
+                } else if (type === "success") {
+                    card.className += "bg-emerald-950/35 border-emerald-500/50";
+                    icon.className = "w-6 h-6 rounded-lg bg-emerald-500/20 flex items-center justify-center text-emerald-400";
+                    titleEl.className = "font-bold text-sm text-emerald-300";
+                } else if (type === "warn") {
+                    card.className += "bg-amber-950/30 border-amber-500/40";
+                    icon.className = "w-6 h-6 rounded-lg bg-amber-500/20 flex items-center justify-center text-amber-400";
+                    titleEl.className = "font-bold text-sm text-amber-300";
+                } else {
+                    card.className += "bg-slate-900 border-slate-800";
+                    icon.className = "w-6 h-6 rounded-lg bg-sky-500/15 flex items-center justify-center text-sky-400";
+                    titleEl.className = "font-bold text-sm text-white";
+                }
+            }
+        }
+
+        window.addEventListener("DOMContentLoaded", () => {
+            window.electroGame = new GameController();
+        });
+    </script>
+</body>
+</html>
